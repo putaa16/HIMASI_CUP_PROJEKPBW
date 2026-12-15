@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title','Login')
 @section('isi')
-<div class="content auth-page"><section class="panel auth-panel"><p>Selamat datang kembali</p><h1>Masuk ke akun</h1>
+<div class="content auth-page"><section class="panel auth-panel"><p class="auth-eyebrow">Selamat datang kembali</p><h1>Masuk ke akun</h1>
 @if(session('ok'))<div class="notice success" role="status">{{ session('ok') }}</div>@endif
 @if($errors->any())<div class="notice error" role="alert">{{ $errors->first() }}</div>@endif
 <form method="post">@csrf

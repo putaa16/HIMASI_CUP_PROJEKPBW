@@ -26,7 +26,7 @@
       <x-status-badge :status="$status" />
     </div>
 
-    <h1 style="font:800 42px 'Barlow Condensed';margin:24px 0 8px">Ringkasan pendaftaran</h1>
+    <h1 class="bill-title">Ringkasan pendaftaran</h1>
     <table>
       <tbody>
         <tr><th>Lomba</th><td>{{ $registration->competition->name }}</td></tr>
@@ -67,8 +67,8 @@
     </table>
 
     @if($registration->file_status === 'ditolak')
-      <section id="unggah-ulang" style="margin-top:22px;padding:18px;border:1px solid #753b3c;border-radius:var(--radius-md);background:#1b1215">
-        <h2 style="margin:0 0 8px;font:700 26px 'Barlow Condensed',sans-serif;color:var(--danger)">Perbaikan &amp; Unggah Ulang Berkas</h2>
+      <section id="unggah-ulang" class="reupload-box">
+        <h2>Perbaikan &amp; Unggah Ulang Berkas</h2>
         @if($registration->note)
           <p style="margin:0 0 14px;color:var(--ink)"><strong>Alasan penolakan:</strong> {{ $registration->note }}</p>
         @endif

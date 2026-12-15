@@ -91,7 +91,7 @@
             <form method="post" action="{{ route('pengelola.verifikasi', $reg) }}">
               @csrf
               <input type="hidden" name="file_status" value="ditolak">
-              <input name="note" value="{{ $reg->file_status === 'ditolak' ? $reg->note : '' }}" placeholder="Alasan penolakan (wajib)" required style="width:100%;min-height:38px;padding:6px 10px;border:1px solid var(--line);border-radius:3px;background:#0c1016;color:var(--ink)">
+              <input name="note" class="inline-reject-input" value="{{ $reg->file_status === 'ditolak' ? $reg->note : '' }}" placeholder="Alasan penolakan (wajib)" required>
               <button type="submit" class="btn-danger" style="width:100%;min-height:38px;margin-top:6px">Tolak</button>
             </form>
           </td>

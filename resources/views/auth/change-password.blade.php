@@ -8,13 +8,13 @@
 @endphp
 <div class="content auth-page">
   <section class="panel auth-panel">
-    <p>Keamanan akun</p>
+    <p class="auth-eyebrow">Keamanan akun</p>
     <h1>Ganti password</h1>
     <x-alert />
     <div id="otp-feedback" class="notice" style="display:none"></div>
 
     @if($otpEnabled)
-      <div style="margin-bottom:18px;padding:14px;border:1px solid var(--line);border-radius:var(--radius-sm);background:#0c1016">
+      <div class="otp-box">
         <p style="margin:0 0 10px;color:var(--muted)">
           Verifikasi OTP WhatsApp aktif. Kode OTP 6 digit akan dikirim ke nomor terdaftar
           <strong>{{ $maskedPhone ?? 'belum diisi' }}</strong> (berlaku 5 menit).

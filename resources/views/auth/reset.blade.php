@@ -3,7 +3,7 @@
 @section('isi')
 <div class="content auth-page">
   <section class="panel auth-panel">
-    <p>Amankan kembali akun</p>
+    <p class="auth-eyebrow">Amankan kembali akun</p>
     <h1>Password baru</h1>
     @if(session('ok'))<div class="notice success" role="status">{{ session('ok') }}</div>@endif
     @if($errors->any())<div class="notice error" role="alert">{{ $errors->first() }}</div>@endif

@@ -9,7 +9,7 @@
   </div>
   @forelse($daftar as $d)
     @php($payStatus = $d->paidPayment?->status ?? $d->payment?->status ?? 'menunggu')
-    <article class="competition-row" style="background:#0d1420;padding:18px;border-radius:10px;margin-bottom:10px;border:1px solid var(--line)">
+    <article class="competition-row history-card">
       <div class="competition-icon">{{ strtoupper(substr($d->competition->name,0,2)) }}</div>
       <div>
         <h2>{{ $d->competition->name }}{{ $d->team_name ? ': '.$d->team_name : '' }}</h2>
@@ -20,7 +20,7 @@
       </div>
       <div class="fee">
         <x-status-badge :status="$d->file_status" prefix="Berkas" />
-        <x-status-badge :status="$payStatus" prefix="Bayar" style="margin-top:6px" />
+        <x-status-badge :status="$payStatus" prefix="Bayar" style="margin-top:4px" />
         <strong style="margin-top:6px">Rp{{ number_format($d->competition->fee,0,',','.') }}</strong>
       </div>
       @if($d->file_status === 'ditolak')

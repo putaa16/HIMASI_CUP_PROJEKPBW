@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title','Buat akun')
 @section('isi')
-<div class="content auth-page"><section class="panel auth-panel"><p>Bergabung ke kompetisi</p><h1>Buat akun peserta</h1>
+<div class="content auth-page"><section class="panel auth-panel"><p class="auth-eyebrow">Bergabung ke kompetisi</p><h1>Buat akun peserta</h1>
 <form method="post">@csrf
 @include('auth.field',['n'=>'name','l'=>'Nama lengkap','t'=>'text'])
 @include('auth.field',['n'=>'phone','l'=>'Nomor WhatsApp','t'=>'tel'])

@@ -3,50 +3,61 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Http\Requests\SaveCompetitionRequest;
+use App\Http\Requests\Admin\SaveCompetitionRequest;
 use App\Models\Competition;
 use App\Services\ActivityLogService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\View\View;
 
+/**
+ * Controller pengelolaan master data cabang perlombaan oleh Admin (CRUD & toggle status aktif).
+ */
 class CompetitionController extends Controller
 {
     public function __construct(private readonly ActivityLogService $activityLogs) {}
 
-    public function index()
+    public function index(): View
     {
-        $lomba = Competition::withCount('registrations')->orderBy('name')->paginate(15);
+        $lomba = Competition::withCount('registrations')
+            ->orderBy('name')
+            ->paginate(15);
 
-        return view('pengelola.lomba', compact('lomba'));
+        return view('admin.lomba', compact('lomba'));
     }
 
-    public function store(SaveCompetitionRequest $r)
+    public function store(SaveCompetitionRequest $request): RedirectResponse
     {
-        return $this->save($r);
+        return $this->saveCompetition($request);
     }
 
-    public function update(SaveCompetitionRequest $r, Competition $lomba)
+    public function update(SaveCompetitionRequest $request, Competition $lomba): RedirectResponse
     {
-        return $this->save($r, $lomba);
+        return $this->saveCompetition($request, $lomba);
     }
 
-    public function toggle(Request $r, Competition $lomba)
+    public function toggle(Request $request, Competition $lomba): RedirectResponse
     {
-        $lomba->update(['active' => !$lomba->active]);
+        $lomba->update(['active' => ! $lomba->active]);
 
         $this->activityLogs->record(
             'Mengubah status lomba',
             $lomba,
-            $lomba->name . ' — ' . ($lomba->active ? 'Aktif' : 'Nonaktif'),
-            $r->user()->id,
-            $r
+            $lomba->name.' — '.($lomba->active ? 'Aktif' : 'Nonaktif'),
+            $request->user()->id,
+            $request
         );
 
         return back()->with('ok', 'Status lomba diperbarui.');
     }
 
-    public function destroy(Request $r, Competition $lomba)
+    public function destroy(Request $request, Competition $lomba): RedirectResponse
     {
-        abort_if($lomba->registrations()->exists(), 422, 'Lomba tidak dapat dihapus karena sudah memiliki pendaftar.');
+        abort_if(
+            $lomba->registrations()->exists(),
+            422,
+            'Lomba tidak dapat dihapus karena sudah memiliki pendaftar.'
+        );
 
         $name = $lomba->name;
         $lomba->delete();
@@ -55,18 +66,21 @@ class CompetitionController extends Controller
             'Menghapus lomba',
             null,
             $name,
-            $r->user()->id,
-            $r
+            $request->user()->id,
+            $request
         );
 
         return back()->with('ok', 'Lomba dihapus.');
     }
 
-    private function save(SaveCompetitionRequest $r, ?Competition $lomba = null)
+    /**
+     * Simpan lomba baru atau perbarui lomba yang sudah ada, lalu catat ke log aktivitas.
+     */
+    private function saveCompetition(SaveCompetitionRequest $request, ?Competition $lomba = null): RedirectResponse
     {
-        $data = $r->validated();
-        $data['needs_artwork'] = $r->boolean('needs_artwork');
-        $data['active'] = $r->boolean('active');
+        $data = $request->validated();
+        $data['needs_artwork'] = $request->boolean('needs_artwork');
+        $data['active'] = $request->boolean('active');
 
         $saved = Competition::updateOrCreate(['id' => $lomba?->id], $data);
 
@@ -74,10 +88,14 @@ class CompetitionController extends Controller
             $lomba ? 'Memperbarui lomba' : 'Menambah lomba',
             $saved,
             $saved->name,
-            $r->user()->id,
-            $r
+            $request->user()->id,
+            $request
         );
 
-        return back()->with('ok', $lomba ? 'Perubahan data lomba berhasil disimpan.' : 'Lomba baru berhasil ditambahkan.');
+        $message = $lomba
+            ? 'Perubahan data lomba berhasil disimpan.'
+            : 'Lomba baru berhasil ditambahkan.';
+
+        return back()->with('ok', $message);
     }
 }

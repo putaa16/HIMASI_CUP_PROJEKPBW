@@ -204,14 +204,14 @@ class RegistrationSeeder extends Seeder
         foreach ($entries as $entry) {
             $user = $users->get($entry['username']);
             $comp = $competitions->get($entry['slug']);
-            if (!$user || !$comp) {
+            if (! $user || ! $comp) {
                 continue;
             }
 
             $artworkPath = null;
             if ($comp->needs_artwork) {
                 $artworkPath = sprintf('karya/seed-%s-%s.png', $comp->slug, $user->username);
-                if (!Storage::disk('local')->exists($artworkPath)) {
+                if (! Storage::disk('local')->exists($artworkPath)) {
                     Storage::disk('local')->put($artworkPath, $dummyPng);
                 }
             }
@@ -236,7 +236,7 @@ class RegistrationSeeder extends Seeder
             if ($registration->members()->count() === 0) {
                 foreach ($entry['members'] as $idx => $memberName) {
                     $ktmPath = sprintf('ktm/seed-reg%d-m%d.png', $registration->id, $idx + 1);
-                    if (!Storage::disk('local')->exists($ktmPath)) {
+                    if (! Storage::disk('local')->exists($ktmPath)) {
                         Storage::disk('local')->put($ktmPath, $dummyPng);
                     }
                     $registration->members()->create([
@@ -263,7 +263,7 @@ class RegistrationSeeder extends Seeder
                     'status' => $status,
                     'paid_at' => $paidAt,
                     'expires_at' => $expiresAt,
-                    'transaction_id' => $status === 'lunas' ? 'TXN-' . strtoupper(substr(md5($orderId), 0, 12)) : null,
+                    'transaction_id' => $status === 'lunas' ? 'TXN-'.strtoupper(substr(md5($orderId), 0, 12)) : null,
                     'payment_type' => $entry['payment_type'],
                 ]
             );

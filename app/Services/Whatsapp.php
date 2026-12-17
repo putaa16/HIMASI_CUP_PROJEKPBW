@@ -1,9 +1,13 @@
 <?php
+
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * Client HTTP pengiriman pesan WhatsApp melalui gateway Fonnte.
+ */
 class Whatsapp
 {
     public function send(string $phone, string $message): bool

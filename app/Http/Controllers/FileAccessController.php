@@ -6,21 +6,25 @@ use App\Enums\UserRole;
 use App\Models\Registration;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
+/**
+ * Controller akses berkas privat peserta (KTM anggota dan karya desain) dari storage lokal.
+ * Hanya pemilik pendaftaran, Admin, Ketua Pelaksana, dan Super Admin yang diizinkan mengakses.
+ */
 class FileAccessController extends Controller
 {
-    public function show(Request $r, Registration $registration, string $type)
+    public function show(Request $request, Registration $registration, string $type): StreamedResponse
     {
-        $user = $r->user();
+        $user = $request->user();
         abort_unless($user !== null, 403);
 
-        $allowedRoles = [
+        abort_unless($user->hasRole(
             UserRole::Peserta->value,
             UserRole::Admin->value,
             UserRole::SuperAdmin->value,
             UserRole::Ketua->value,
-        ];
-        abort_unless(in_array($user->role, $allowedRoles, true), 403);
+        ), 403);
 
         if ($user->role === UserRole::Peserta->value) {
             abort_unless($registration->user_id === $user->id, 403);
@@ -33,11 +37,11 @@ class FileAccessController extends Controller
             $path = $member->ktm_path;
         }
 
-        if (!$path || !Storage::disk('local')->exists($path)) {
+        if (! $path || ! Storage::disk('local')->exists($path)) {
             abort(404, 'Berkas tidak ditemukan.');
         }
 
-        if ($r->boolean('preview')) {
+        if ($request->boolean('preview')) {
             return Storage::disk('local')->response($path);
         }
 

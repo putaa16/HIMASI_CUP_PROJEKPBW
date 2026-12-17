@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Setting;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 class SettingSeeder extends Seeder
 {
@@ -23,10 +23,7 @@ class SettingSeeder extends Seeder
         ];
 
         foreach ($settings as $key => $value) {
-            DB::table('settings')->updateOrInsert(
-                ['key' => $key],
-                ['value' => $value]
-            );
+            Setting::setValue($key, $value);
         }
     }
 }

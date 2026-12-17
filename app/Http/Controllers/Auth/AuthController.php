@@ -2,106 +2,88 @@
 
 namespace App\Http\Controllers\Auth;
 
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
 use App\Services\ActivityLogService;
-use App\Support\Phone;
+use App\Support\ValidationMessages;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Validation\Rules\Password;
 
+/**
+ * Controller autentikasi dasar pengguna (registrasi akun peserta, login, dan logout).
+ */
 class AuthController extends Controller
 {
-    public const MESSAGES = [
-        'required' => 'Kolom ini wajib diisi.',
-        'max' => 'Terlalu panjang.',
-        'username.unique' => 'Username sudah dipakai.',
-        'username.regex' => 'Pakai 4-30 huruf, angka, atau garis bawah.',
-        'phone.required' => 'Isi nomor WhatsApp yang valid, contoh 081234567890.',
-        'phone.unique' => 'Nomor ini sudah terdaftar.',
-        'password.min' => 'Password minimal 8 karakter.',
-        'password.confirmed' => 'Konfirmasi password tidak sama.',
-        'password.letters' => 'Password harus berisi huruf.',
-        'password.numbers' => 'Password harus berisi angka.',
-    ];
+    public const MESSAGES = ValidationMessages::AUTH;
 
     public function __construct(private readonly ActivityLogService $activityLogs) {}
 
-    public function register(Request $r)
+    public function register(RegisterRequest $request): RedirectResponse
     {
-        $r->merge(['phone' => Phone::normalize($r->input('phone'))]);
-        $data = $r->validate([
-            'name' => 'required|string|max:100',
-            'phone' => 'required|unique:users',
-            'username' => ['required', 'regex:/^[A-Za-z0-9_]{4,30}$/', 'unique:users'],
-            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
-        ], self::MESSAGES);
-
-        $user = User::create($data);
+        $user = User::create($request->validated());
 
         $this->activityLogs->record(
             'Registrasi akun peserta',
             $user,
-            $user->username . ' (' . $user->phone . ')',
+            $user->username.' ('.$user->phone.')',
             $user->id,
-            $r
+            $request
         );
 
         return redirect()->route('login')->with('ok', 'Akun berhasil dibuat. Silakan login.');
     }
 
-    public function login(Request $r)
+    public function login(LoginRequest $request): RedirectResponse
     {
-        $data = $r->validate([
-            'username' => 'required|string',
-            'password' => 'required|string',
-        ], self::MESSAGES);
-
-        if (!Auth::attempt($data)) {
-            return back()->withErrors(['username' => 'Username atau password salah.'])->onlyInput('username');
+        if (! Auth::attempt($request->validated())) {
+            return back()
+                ->withErrors(['username' => 'Username atau password salah.'])
+                ->onlyInput('username');
         }
 
-        $user = $r->user();
+        $user = $request->user();
         if ($user->is_active === false) {
             Auth::logout();
-            $r->session()->invalidate();
-            $r->session()->regenerateToken();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
 
-            return back()->withErrors(['username' => 'Akun Anda sedang dinonaktifkan oleh panitia.'])->onlyInput('username');
+            return back()
+                ->withErrors(['username' => 'Akun Anda sedang dinonaktifkan oleh panitia.'])
+                ->onlyInput('username');
         }
 
-        $r->session()->regenerate();
+        $request->session()->regenerate();
 
         $this->activityLogs->record(
             'Login ke sistem',
             $user,
-            $user->username . ' (' . $user->role . ')',
+            $user->username.' ('.$user->role.')',
             $user->id,
-            $r
+            $request
         );
 
-        $role = UserRole::tryFrom((string) $user->role) ?? UserRole::Peserta;
-
-        return redirect()->route($role->dashboardRoute());
+        return redirect()->route($user->dashboardRoute());
     }
 
-    public function logout(Request $r)
+    public function logout(Request $request): RedirectResponse
     {
-        $user = $r->user();
+        $user = $request->user();
         if ($user) {
             $this->activityLogs->record(
                 'Logout dari sistem',
                 $user,
-                $user->username . ' (' . $user->role . ')',
+                $user->username.' ('.$user->role.')',
                 $user->id,
-                $r
+                $request
             );
         }
 
         Auth::logout();
-        $r->session()->invalidate();
-        $r->session()->regenerateToken();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         return redirect()->route('home');
     }

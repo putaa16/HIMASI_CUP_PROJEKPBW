@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Model catatan audit trail aktivitas penting pada sistem (tabel `activity_logs`).
+ */
 class ActivityLog extends Model
 {
     protected $fillable = [
@@ -22,9 +25,12 @@ class ActivityLog extends Model
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Ringkasan label objek target yang dipengaruhi aktivitas ini, misal `Registration #12`.
+     */
     public function subjectLabel(): string
     {
-        if (!$this->subject_type) {
+        if (! $this->subject_type) {
             return '-';
         }
 

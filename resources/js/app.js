@@ -1,6 +1,11 @@
 import './bootstrap';
+import { initChangePasswordOtp } from './pages/change-password-otp';
+import { initPaymentSnap } from './pages/payment-snap';
 
-document.addEventListener('DOMContentLoaded', () => {
+/**
+ * Mencegah double-submit pada form standar saat tombol submit diklik.
+ */
+function initDoubleSubmitGuard() {
     document.querySelectorAll('form').forEach((form) => {
         form.addEventListener('submit', (event) => {
             if (event.defaultPrevented || form.dataset.async) {
@@ -12,7 +17,12 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     });
+}
 
+/**
+ * Mengaktifkan hitung mundur tombol OTP yang ditandai komponen `<x-otp-countdown />`.
+ */
+function initOtpCountdowns() {
     document.querySelectorAll('[data-otp-countdown]').forEach((el) => {
         const targetId = el.dataset.target;
         const btn = targetId ? document.getElementById(targetId) : null;
@@ -43,4 +53,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }, 1000);
     });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    initDoubleSubmitGuard();
+    initOtpCountdowns();
+    initChangePasswordOtp();
+    initPaymentSnap();
 });

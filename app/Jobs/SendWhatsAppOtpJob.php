@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Jobs;
 
 use App\Services\Whatsapp;
@@ -9,12 +10,17 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class SendWhatsAppOtpJob implements ShouldQueue, ShouldBeEncrypted
+/**
+ * Job antrean terenkripsi untuk mengirim kode OTP ke WhatsApp peserta tanpa memblokir request web.
+ */
+class SendWhatsAppOtpJob implements ShouldBeEncrypted, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $timeout = 15;
+
     public int $tries = 2;
+
     public array $backoff = [2, 5];
 
     public function __construct(

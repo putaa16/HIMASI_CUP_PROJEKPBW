@@ -7,6 +7,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
+/**
+ * Middleware untuk memastikan pengguna yang sedang login masih berstatus aktif.
+ * Jika akun telah dinonaktifkan panitia, sesi langsung diputus dan diarahkan ke halaman login.
+ */
 class EnsureUserIsActive
 {
     public function handle(Request $request, Closure $next): Response

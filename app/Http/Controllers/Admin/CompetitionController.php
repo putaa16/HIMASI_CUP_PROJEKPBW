@@ -26,6 +26,16 @@ class CompetitionController extends Controller
         return view('admin.lomba', compact('lomba'));
     }
 
+    public function create(): View
+    {
+        return view('admin.lomba-form', ['lomba' => null]);
+    }
+
+    public function edit(Competition $lomba): View
+    {
+        return view('admin.lomba-form', compact('lomba'));
+    }
+
     public function store(SaveCompetitionRequest $request): RedirectResponse
     {
         return $this->saveCompetition($request);
@@ -96,6 +106,6 @@ class CompetitionController extends Controller
             ? 'Perubahan data lomba berhasil disimpan.'
             : 'Lomba baru berhasil ditambahkan.';
 
-        return back()->with('ok', $message);
+        return redirect()->route('pengelola.lomba')->with('ok', $message);
     }
 }

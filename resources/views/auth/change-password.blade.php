@@ -35,9 +35,15 @@
       </p>
     @endif
 
-    <form method="post" action="{{ route('password.change.update') }}">
+    <form
+      method="post"
+      action="{{ route('password.change.update') }}"
+      data-confirm="Apakah Anda yakin ingin menyimpan kata sandi baru untuk akun ini?"
+      data-confirm-title="Konfirmasi Ganti Kata Sandi"
+      data-confirm-label="Ya, Simpan Kata Sandi"
+    >
       @csrf
-      <x-form-field name="current_password" label="Password saat ini" type="password" autocomplete="current-password" />
+      <x-form-field name="current_password" label="Kata sandi saat ini" type="password" autocomplete="current-password" data-required-msg="Masukkan kata sandi saat ini." />
 
       @if($otpEnabled)
         <label for="otp">Kode OTP WhatsApp (6 digit)</label>
@@ -49,6 +55,7 @@
           pattern="[0-9]{6}"
           maxlength="6"
           autocomplete="one-time-code"
+          data-validity-msg="Kode OTP harus terdiri dari 6 digit angka."
           placeholder="Masukkan 6 digit kode OTP"
           required
         >
@@ -57,16 +64,24 @@
 
       <x-form-field
         name="password"
-        label="Password baru"
+        label="Kata sandi baru"
         type="password"
         autocomplete="new-password"
-        placeholder="Min. 8 karakter huruf & angka"
+        minlength="8"
+        pattern="(?=.*[A-Za-z])(?=.*\d).{8,}"
+        data-required-msg="Kata sandi baru wajib diisi."
+        data-validity-msg="Kata sandi minimal 8 karakter dan wajib mengandung kombinasi huruf serta angka."
+        placeholder="Minimal 8 karakter kombinasi huruf & angka"
       />
+      <x-password-strength target="password" confirm-target="password_confirmation" />
       <x-form-field
         name="password_confirmation"
-        label="Ulangi password baru"
+        label="Konfirmasi kata sandi baru"
         type="password"
         autocomplete="new-password"
+        data-match="password"
+        data-required-msg="Ulangi kata sandi baru untuk konfirmasi."
+        placeholder="Ketik ulang kata sandi baru"
       />
 
       <button class="btn" type="submit">Simpan password baru</button>

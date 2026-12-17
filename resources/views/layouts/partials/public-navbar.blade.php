@@ -24,7 +24,14 @@
         <div class="profile-menu">
           <a href="{{ route($user->dashboardRoute()) }}">{{ $dashboardLabel }}</a>
           <a href="{{ route('password.change') }}">Ganti password</a>
-          <form method="post" action="{{ route('logout') }}" onsubmit="return confirm('Keluar dari akun?')">
+          <form
+            method="post"
+            action="{{ route('logout') }}"
+            data-confirm="Apakah Anda yakin ingin keluar dari akun HIMASI-Cup?"
+            data-confirm-title="Konfirmasi Keluar"
+            data-confirm-label="Ya, Keluar"
+            data-confirm-variant="danger"
+          >
             @csrf
             <button type="submit">Logout</button>
           </form>
@@ -43,7 +50,14 @@
         @auth
           <a href="{{ route($user->dashboardRoute()) }}">{{ $dashboardLabel }}</a>
           <a href="{{ route('password.change') }}">Ganti password</a>
-          <form method="post" action="{{ route('logout') }}">
+          <form
+            method="post"
+            action="{{ route('logout') }}"
+            data-confirm="Apakah Anda yakin ingin keluar dari akun HIMASI-Cup?"
+            data-confirm-title="Konfirmasi Keluar"
+            data-confirm-label="Ya, Keluar"
+            data-confirm-variant="danger"
+          >
             @csrf
             <button type="submit">Logout</button>
           </form>

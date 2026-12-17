@@ -47,6 +47,10 @@ export function initChangePasswordOtp() {
     };
 
     const showFeedback = (message, type = '') => {
+        if (typeof window.showToast === 'function') {
+            window.showToast(message, type === 'error' ? 'error' : 'success');
+            return;
+        }
         if (!feedback) {
             return;
         }

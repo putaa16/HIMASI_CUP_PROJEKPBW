@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Competition;
 use App\Models\Setting;
+use App\Services\ContactPageService;
 use Illuminate\View\View;
 
 /**
@@ -40,10 +41,10 @@ class PublicController extends Controller
         ]);
     }
 
-    public function contact(): View
+    public function contact(ContactPageService $contactPage): View
     {
         return view('public.kontak', [
-            'contacts' => Setting::getValue('contacts'),
+            'contact' => $contactPage->load(),
         ]);
     }
 }

@@ -19,15 +19,28 @@ class UserManagementController extends Controller
 {
     public function __construct(private readonly ActivityLogService $activityLogs) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $users = User::withCount('registrations')
+        $group = (string) $request->query('group', 'all');
+        if (! in_array($group, ['all', 'pengurus', 'peserta'], true)) {
+            $group = 'all';
+        }
+
+        $pengurusUsers = User::withCount('registrations')
+            ->where('role', '!=', UserRole::Peserta->value)
             ->orderBy('name')
-            ->paginate(20);
+            ->paginate(15, ['*'], 'pengurus_page')
+            ->withQueryString();
+
+        $pesertaUsers = User::withCount('registrations')
+            ->where('role', UserRole::Peserta->value)
+            ->orderBy('name')
+            ->paginate(15, ['*'], 'peserta_page')
+            ->withQueryString();
 
         $roleOptions = UserRole::options();
 
-        return view('superadmin.pengguna', compact('users', 'roleOptions'));
+        return view('superadmin.pengguna', compact('pengurusUsers', 'pesertaUsers', 'roleOptions', 'group'));
     }
 
     public function store(SaveUserRequest $request): RedirectResponse

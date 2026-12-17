@@ -57,11 +57,16 @@ class DashboardController extends Controller
 
     public function logs(Request $request): View
     {
-        $query = ActivityLog::with('user');
+        $group = (string) $request->query('group', 'all');
+        if (! in_array($group, ['all', 'pengurus', 'peserta'], true)) {
+            $group = 'all';
+        }
+
+        $baseQuery = ActivityLog::with('user');
 
         if ($request->filled('q')) {
             $term = trim((string) $request->query('q'));
-            $query->where(function ($subQuery) use ($term): void {
+            $baseQuery->where(function ($subQuery) use ($term): void {
                 $subQuery->where('action', 'like', '%'.$term.'%')
                     ->orWhere('description', 'like', '%'.$term.'%')
                     ->orWhere('ip_address', 'like', '%'.$term.'%')
@@ -71,20 +76,45 @@ class DashboardController extends Controller
         }
 
         if ($request->filled('user_id')) {
-            $query->where('user_id', (int) $request->query('user_id'));
+            $baseQuery->where('user_id', (int) $request->query('user_id'));
         }
 
         if ($request->filled('from')) {
-            $query->whereDate('created_at', '>=', (string) $request->query('from'));
+            $baseQuery->whereDate('created_at', '>=', (string) $request->query('from'));
         }
 
         if ($request->filled('to')) {
-            $query->whereDate('created_at', '<=', (string) $request->query('to'));
+            $baseQuery->whereDate('created_at', '<=', (string) $request->query('to'));
         }
 
-        $logs = $query->latest('id')->paginate(20)->withQueryString();
-        $actors = User::orderBy('name')->get(['id', 'name', 'username', 'role']);
+        $pengurusLogs = (clone $baseQuery)
+            ->where(function ($q): void {
+                $q->whereNull('user_id')
+                    ->orWhereHas('user', fn ($u) => $u->where('role', '!=', UserRole::Peserta->value));
+            })
+            ->latest('id')
+            ->paginate(15, ['*'], 'pengurus_page')
+            ->withQueryString();
 
-        return view('superadmin.logs', compact('logs', 'actors'));
+        $pesertaLogs = (clone $baseQuery)
+            ->whereHas('user', fn ($u) => $u->where('role', UserRole::Peserta->value))
+            ->latest('id')
+            ->paginate(15, ['*'], 'peserta_page')
+            ->withQueryString();
+
+        $pengurusActors = User::where('role', '!=', UserRole::Peserta->value)
+            ->orderBy('name')
+            ->get(['id', 'name', 'username', 'role']);
+        $pesertaActors = User::where('role', UserRole::Peserta->value)
+            ->orderBy('name')
+            ->get(['id', 'name', 'username', 'role']);
+
+        return view('superadmin.logs', compact(
+            'pengurusLogs',
+            'pesertaLogs',
+            'pengurusActors',
+            'pesertaActors',
+            'group'
+        ));
     }
 }

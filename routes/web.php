@@ -12,6 +12,7 @@ use App\Http\Controllers\Ketua\RecapController;
 use App\Http\Controllers\Peserta\PaymentController as PesertaPaymentController;
 use App\Http\Controllers\Peserta\RegistrationController as PesertaRegistrationController;
 use App\Http\Controllers\PublicController;
+use App\Http\Controllers\SuperAdmin\ContactPageController;
 use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardController;
 use App\Http\Controllers\SuperAdmin\PasswordResetApprovalController;
 use App\Http\Controllers\SuperAdmin\UserManagementController;
@@ -82,7 +83,9 @@ Route::middleware(['auth', 'role:admin,super_admin'])->prefix('pengelola')->grou
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard.admin');
 
     Route::get('/lomba', [AdminCompetitionController::class, 'index'])->name('pengelola.lomba');
+    Route::get('/lomba/tambah', [AdminCompetitionController::class, 'create'])->name('pengelola.lomba.create');
     Route::post('/lomba', [AdminCompetitionController::class, 'store'])->name('pengelola.lomba.store');
+    Route::get('/lomba/{lomba}/edit', [AdminCompetitionController::class, 'edit'])->name('pengelola.lomba.edit');
     Route::put('/lomba/{lomba}', [AdminCompetitionController::class, 'update'])->name('pengelola.lomba.update');
     Route::post('/lomba/{lomba}/toggle', [AdminCompetitionController::class, 'toggle'])->name('pengelola.lomba.toggle');
     Route::delete('/lomba/{lomba}', [AdminCompetitionController::class, 'destroy'])->name('pengelola.lomba.hapus');
@@ -105,6 +108,8 @@ Route::middleware(['auth', 'role:ketua,super_admin'])
 // 10. Pengawasan & Pengaturan Sistem (khusus Super Admin)
 Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->group(function (): void {
     Route::get('/', [SuperAdminDashboardController::class, 'index'])->name('dashboard.superadmin');
+    Route::get('/kontak', [ContactPageController::class, 'edit'])->name('pengelola.kontak');
+    Route::put('/kontak', [ContactPageController::class, 'update'])->name('pengelola.kontak.update');
     Route::get('/log-aktivitas', [SuperAdminDashboardController::class, 'logs'])->name('pengelola.logs');
     Route::post('/pengaturan', [SuperAdminDashboardController::class, 'updateSettings'])->name('pengelola.settings');
 

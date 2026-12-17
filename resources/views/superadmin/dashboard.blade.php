@@ -20,11 +20,24 @@
 <div class="detail-grid">
   <div class="panel">
     <h2>Pengaturan sistem</h2>
-    <form method="post" action="{{ route('pengelola.settings') }}" class="form-grid">
+    <form
+      method="post"
+      action="{{ route('pengelola.settings') }}"
+      class="form-grid"
+      data-confirm="Simpan perubahan pengaturan sistem acara HIMASI-Cup?"
+      data-confirm-title="Konfirmasi Pengaturan Sistem"
+      data-confirm-label="Ya, Simpan"
+    >
       @csrf
       <div class="field"><label>Tanggal acara</label><input type="date" name="event_date" value="{{ $settings['event_date'] }}"></div>
       <div class="field"><label>Batas pendaftaran</label><input type="date" name="deadline" value="{{ $settings['deadline'] }}"></div>
-      <div class="field full"><label>Kontak panitia</label><textarea name="contacts">{{ $settings['contacts'] }}</textarea></div>
+      <div class="field full">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+          <label style="margin:0">Kontak panitia (ringkasan)</label>
+          <a href="{{ route('pengelola.kontak') }}" style="font-size:13px;font-weight:700;color:var(--brand)">Kelola tampilan Contact Person &amp; FAQ →</a>
+        </div>
+        <textarea name="contacts">{{ $settings['contacts'] }}</textarea>
+      </div>
       <div class="field full"><label>Link grup WhatsApp</label><input type="url" name="whatsapp_group" value="{{ $settings['whatsapp_group'] }}" placeholder="https://chat.whatsapp.com/..."></div>
       <div class="field full"><button type="submit" class="btn">Simpan pengaturan</button></div>
     </form>

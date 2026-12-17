@@ -86,7 +86,15 @@
           Unggah hanya berkas yang perlu diperbaiki (JPG, PNG, atau PDF). KTM maks. 2 MB{{ $registration->competition->needs_artwork ? ', karya desain maks. 10 MB' : '' }}.
         </p>
 
-        <form method="post" action="{{ route('peserta.reupload', $registration) }}" enctype="multipart/form-data" class="form-grid">
+        <form
+          method="post"
+          action="{{ route('peserta.reupload', $registration) }}"
+          enctype="multipart/form-data"
+          class="form-grid"
+          data-confirm="Pastikan berkas perbaikan yang dipilih sudah sesuai catatan panitia. Kirim ulang berkas sekarang?"
+          data-confirm-title="Konfirmasi Unggah Ulang Berkas"
+          data-confirm-label="Ya, Kirim Berkas"
+        >
           @csrf
           @foreach($registration->members as $member)
             <div class="field full">

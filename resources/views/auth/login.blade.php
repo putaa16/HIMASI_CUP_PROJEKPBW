@@ -10,8 +10,24 @@
 
     <form method="post">
       @csrf
-      <x-form-field name="username" label="Username" type="text" />
-      <x-form-field name="password" label="Password" type="password" />
+      <x-form-field
+        name="username"
+        label="Username"
+        type="text"
+        autocomplete="username"
+        minlength="4"
+        maxlength="30"
+        data-required-msg="Masukkan username akun Anda."
+        placeholder="Masukkan username akun Anda"
+      />
+      <x-form-field
+        name="password"
+        label="Kata sandi"
+        type="password"
+        autocomplete="current-password"
+        data-required-msg="Masukkan kata sandi akun Anda."
+        placeholder="Masukkan kata sandi"
+      />
       <button class="btn" type="submit">Masuk</button>
     </form>
 

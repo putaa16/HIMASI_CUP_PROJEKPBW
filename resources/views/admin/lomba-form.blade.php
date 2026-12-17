@@ -1,0 +1,136 @@
+@extends('layouts.app')
+@php($isEdit = $lomba !== null)
+@section('title', $isEdit ? 'Edit Lomba — '.$lomba->name : 'Tambah Lomba')
+@section('admin', '1')
+@section('isi')
+<div class="admin-page-head">
+  <div>
+    <h1>{{ $isEdit ? 'Edit Cabang Lomba' : 'Tambah Cabang Lomba' }}</h1>
+    <p class="admin-page-sub">
+      {{ $isEdit ? 'Perbarui detail, kuota, jadwal, atau ketentuan cabang '.$lomba->name.'.' : 'Lengkapi informasi cabang perlombaan baru untuk ditampilkan pada portal publik.' }}
+    </p>
+  </div>
+  <a href="{{ route('pengelola.lomba') }}" class="btn-outline">← Kembali ke Daftar Lomba</a>
+</div>
+
+<x-alert />
+
+<div class="panel">
+  <form
+    method="post"
+    action="{{ $isEdit ? route('pengelola.lomba.update', $lomba) : route('pengelola.lomba.store') }}"
+    class="form-grid"
+    @if($isEdit)
+      data-confirm="Simpan perubahan data cabang lomba {{ $lomba->name }}?"
+      data-confirm-title="Konfirmasi Simpan Perubahan"
+      data-confirm-label="Ya, Simpan"
+    @endif
+  >
+    @csrf
+    @if($isEdit)
+      @method('PUT')
+    @endif
+
+    <div class="field">
+      <label for="lomba-name">Nama Cabang Lomba</label>
+      <input id="lomba-name" name="name" value="{{ old('name', $lomba?->name) }}" maxlength="100" placeholder="Contoh: UI/UX Design" required>
+      @error('name')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field">
+      <label for="lomba-slug">Slug URL</label>
+      <input
+        id="lomba-slug"
+        name="slug"
+        value="{{ old('slug', $lomba?->slug) }}"
+        pattern="[a-z0-9-]+"
+        maxlength="100"
+        data-validity-msg="Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung (-)."
+        placeholder="contoh-lomba"
+        required
+      >
+      <p class="field-hint">Hanya huruf kecil, angka, dan tanda hubung (-). Digunakan pada alamat `/lomba/slug`.</p>
+      @error('slug')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field">
+      <label for="lomba-fee">Biaya Pendaftaran (Rp)</label>
+      <input id="lomba-fee" type="number" name="fee" value="{{ old('fee', $lomba?->fee ?? 0) }}" min="0" required>
+      @error('fee')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field">
+      <label for="lomba-quota">Kuota (kosongkan jika tanpa batas)</label>
+      <input id="lomba-quota" type="number" name="quota" value="{{ old('quota', $lomba?->quota) }}" min="1" placeholder="Tanpa batas">
+      @error('quota')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field">
+      <label for="lomba-min">Minimum Peserta per Pendaftaran</label>
+      <input id="lomba-min" type="number" name="min_members" value="{{ old('min_members', $lomba?->min_members ?? 1) }}" min="1" max="12" required>
+      @error('min_members')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field">
+      <label for="lomba-max">Maksimum Peserta per Pendaftaran</label>
+      <input id="lomba-max" type="number" name="max_members" value="{{ old('max_members', $lomba?->max_members ?? 1) }}" min="1" max="12" required>
+      @error('max_members')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field">
+      <label for="lomba-start">Tanggal Buka Pendaftaran</label>
+      <input id="lomba-start" type="date" name="registration_start" value="{{ old('registration_start', $lomba?->registration_start?->format('Y-m-d')) }}">
+      @error('registration_start')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field">
+      <label for="lomba-end">Tanggal Tutup Pendaftaran</label>
+      <input id="lomba-end" type="date" name="registration_end" value="{{ old('registration_end', $lomba?->registration_end?->format('Y-m-d')) }}">
+      @error('registration_end')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field full">
+      <label for="lomba-wa">Tautan Grup WhatsApp (khusus peserta lunas)</label>
+      <input
+        id="lomba-wa"
+        type="url"
+        name="whatsapp_group_link"
+        value="{{ old('whatsapp_group_link', $lomba?->whatsapp_group_link) }}"
+        placeholder="https://chat.whatsapp.com/... (kosongkan untuk memakai link global)"
+      >
+      @error('whatsapp_group_link')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field full">
+      <label for="lomba-desc">Deskripsi Singkat</label>
+      <textarea id="lomba-desc" name="description" rows="3" placeholder="Gambaran umum cabang lomba untuk halaman publik">{{ old('description', $lomba?->description) }}</textarea>
+      @error('description')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field full">
+      <label for="lomba-rules">Ketentuan &amp; Aturan Lomba</label>
+      <textarea id="lomba-rules" name="rules" rows="6" placeholder="Daftar persyaratan, mekanisme, dan peraturan cabang lomba">{{ old('rules', $lomba?->rules) }}</textarea>
+      @error('rules')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field full">
+      <label style="display:inline-flex;align-items:center;cursor:pointer">
+        <input type="checkbox" name="needs_artwork" value="1" @checked(old('needs_artwork', $lomba?->needs_artwork ?? false))>
+        <span>Membutuhkan unggah karya desain saat mendaftar</span>
+      </label>
+    </div>
+
+    <div class="field full">
+      <label style="display:inline-flex;align-items:center;cursor:pointer">
+        <input type="checkbox" name="active" value="1" @checked(old('active', $lomba?->active ?? true))>
+        <span>Aktifkan pendaftaran cabang lomba ini</span>
+      </label>
+    </div>
+
+    <div class="field full form-footer-actions">
+      <a href="{{ route('pengelola.lomba') }}" class="btn-outline">Batal</a>
+      <button type="submit" class="btn">{{ $isEdit ? 'Simpan Perubahan' : 'Simpan Lomba Baru' }}</button>
+    </div>
+  </form>
+</div>
+@endsection

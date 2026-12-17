@@ -9,14 +9,15 @@ class ValidationMessages
 {
     public const AUTH = [
         'required' => 'Kolom ini wajib diisi.',
-        'max' => 'Terlalu panjang.',
-        'username.unique' => 'Username sudah dipakai.',
-        'username.regex' => 'Pakai 4-30 huruf, angka, atau garis bawah.',
-        'phone.required' => 'Isi nomor WhatsApp yang valid, contoh 081234567890.',
-        'phone.unique' => 'Nomor ini sudah terdaftar.',
-        'password.min' => 'Password minimal 8 karakter.',
-        'password.confirmed' => 'Konfirmasi password tidak sama.',
-        'password.letters' => 'Password harus berisi huruf.',
-        'password.numbers' => 'Password harus berisi angka.',
+        'max' => 'Jumlah karakter melebihi batas maksimal yang diperbolehkan.',
+        'username.unique' => 'Username ini sudah digunakan. Silakan pilih username lain.',
+        'username.regex' => 'Username harus terdiri dari 4–30 karakter berupa huruf, angka, atau garis bawah (_).',
+        'phone.required' => 'Masukkan nomor WhatsApp yang valid (contoh: 081234567890).',
+        'phone.unique' => 'Nomor WhatsApp ini sudah terdaftar pada akun lain.',
+        'password.required' => 'Kata sandi wajib diisi.',
+        'password.min' => 'Kata sandi harus terdiri dari minimal 8 karakter.',
+        'password.confirmed' => 'Konfirmasi kata sandi tidak cocok. Pastikan kedua kolom kata sandi diisi sama.',
+        'password.letters' => 'Kata sandi harus mengandung minimal satu huruf (A–Z atau a–z).',
+        'password.numbers' => 'Kata sandi harus mengandung minimal satu angka (0–9).',
     ];
 }

@@ -81,17 +81,64 @@
             </div>
           </td>
           <td>
-            <form method="post" action="{{ route('pengelola.verifikasi', $reg) }}" style="margin-bottom:8px">
-              @csrf
-              <input type="hidden" name="file_status" value="disetujui">
-              <button type="submit" class="btn" style="width:100%;min-height:38px">Setujui</button>
-            </form>
-            <form method="post" action="{{ route('pengelola.verifikasi', $reg) }}">
-              @csrf
-              <input type="hidden" name="file_status" value="ditolak">
-              <input name="note" class="inline-reject-input" value="{{ $reg->isFileRejected() ? $reg->note : '' }}" placeholder="Alasan penolakan (wajib)" required>
-              <button type="submit" class="btn-danger" style="width:100%;min-height:38px;margin-top:6px">Tolak</button>
-            </form>
+            @if($reg->file_status === \App\Enums\FileVerificationStatus::Menunggu->value)
+              <form
+                method="post"
+                action="{{ route('pengelola.verifikasi', $reg) }}"
+                style="margin-bottom:8px"
+                data-confirm="Setujui berkas pendaftaran {{ $reg->user->name }} ({{ $reg->competition->name }})?"
+                data-confirm-title="Konfirmasi Persetujuan Berkas"
+                data-confirm-label="Ya, Setujui"
+              >
+                @csrf
+                <input type="hidden" name="file_status" value="disetujui">
+                <button type="submit" class="btn" style="width:100%;min-height:38px">Setujui</button>
+              </form>
+              <form
+                method="post"
+                action="{{ route('pengelola.verifikasi', $reg) }}"
+                data-confirm="Tolak berkas pendaftaran {{ $reg->user->name }}? Peserta akan diminta mengunggah ulang berkas sesuai catatan Anda."
+                data-confirm-title="Konfirmasi Penolakan Berkas"
+                data-confirm-label="Ya, Tolak"
+                data-confirm-variant="danger"
+              >
+                @csrf
+                <input type="hidden" name="file_status" value="ditolak">
+                <input name="note" class="inline-reject-input" value="" data-required-msg="Alasan penolakan wajib diisi sebelum menolak berkas." placeholder="Alasan penolakan (wajib)" required>
+                <button type="submit" class="btn-danger" style="width:100%;min-height:38px;margin-top:6px">Tolak</button>
+              </form>
+            @else
+              <details class="verify-update-details">
+                <summary class="btn-outline verify-update-btn">Update</summary>
+                <div class="verify-update-body">
+                  <form
+                    method="post"
+                    action="{{ route('pengelola.verifikasi', $reg) }}"
+                    style="margin-bottom:8px"
+                    data-confirm="Perbarui status berkas {{ $reg->user->name }} menjadi Disetujui?"
+                    data-confirm-title="Konfirmasi Update Verifikasi"
+                    data-confirm-label="Ya, Setujui"
+                  >
+                    @csrf
+                    <input type="hidden" name="file_status" value="disetujui">
+                    <button type="submit" class="btn" style="width:100%;min-height:38px">Setujui</button>
+                  </form>
+                  <form
+                    method="post"
+                    action="{{ route('pengelola.verifikasi', $reg) }}"
+                    data-confirm="Perbarui status berkas {{ $reg->user->name }} menjadi Ditolak?"
+                    data-confirm-title="Konfirmasi Update Verifikasi"
+                    data-confirm-label="Ya, Tolak"
+                    data-confirm-variant="danger"
+                  >
+                    @csrf
+                    <input type="hidden" name="file_status" value="ditolak">
+                    <input name="note" class="inline-reject-input" value="{{ $reg->isFileRejected() ? $reg->note : '' }}" data-required-msg="Alasan penolakan wajib diisi sebelum menolak berkas." placeholder="Alasan penolakan (wajib)" required>
+                    <button type="submit" class="btn-danger" style="width:100%;min-height:38px;margin-top:6px">Tolak</button>
+                  </form>
+                </div>
+              </details>
+            @endif
           </td>
         </tr>
       @empty

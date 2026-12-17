@@ -25,6 +25,9 @@
     @include('layouts.partials.footer')
   @endif
 
+  <x-toast-container />
+  <x-confirm-modal />
+
   @yield('scripts')
 </body>
 </html>

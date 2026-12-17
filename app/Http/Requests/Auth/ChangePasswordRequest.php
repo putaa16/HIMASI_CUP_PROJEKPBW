@@ -36,8 +36,8 @@ class ChangePasswordRequest extends FormRequest
     public function messages(): array
     {
         return array_merge(ValidationMessages::AUTH, [
-            'current_password.current_password' => 'Password saat ini tidak sesuai.',
-            'password.different' => 'Password baru harus berbeda dari password saat ini.',
+            'current_password.current_password' => 'Kata sandi saat ini tidak sesuai.',
+            'password.different' => 'Kata sandi baru harus berbeda dari kata sandi saat ini.',
             'otp.required' => 'Kode OTP wajib diisi.',
             'otp.digits' => 'Kode OTP harus terdiri dari 6 digit angka.',
         ]);

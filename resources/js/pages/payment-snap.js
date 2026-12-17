@@ -26,6 +26,23 @@ export function initPaymentSnap() {
 
     let currentOrderId = orderIdEl?.textContent?.trim() || null;
     let pollTimer = null;
+    let isClosing = false;
+
+    const unlockPageScroll = () => {
+        document.body.style.overflow = '';
+        document.body.style.overflowY = '';
+        document.body.style.position = '';
+        document.body.style.top = '';
+        document.body.style.width = '';
+        document.documentElement.style.overflow = '';
+        document.documentElement.style.overflowY = '';
+        document.body.classList.remove('snap-scroll-locked');
+    };
+
+    const lockPageScroll = () => {
+        document.body.style.overflow = 'hidden';
+        document.body.classList.add('snap-scroll-locked');
+    };
 
     const showFeedback = (message, type = '') => {
         if (!feedback) {
@@ -44,11 +61,18 @@ export function initPaymentSnap() {
     };
 
     const closeSnapModal = async (syncAfterClose = true) => {
-        if (!snapModal || !snapModal.classList.contains('is-open')) {
+        if (isClosing) {
+            unlockPageScroll();
             return;
         }
-        snapModal.classList.remove('is-open');
-        document.body.style.overflow = '';
+        isClosing = true;
+
+        const wasOpen = Boolean(snapModal && snapModal.classList.contains('is-open'));
+        if (snapModal) {
+            snapModal.classList.remove('is-open');
+        }
+        unlockPageScroll();
+
         if (typeof window.snap?.hide === 'function') {
             try {
                 window.snap.hide();
@@ -59,12 +83,23 @@ export function initPaymentSnap() {
         if (snapContainer) {
             snapContainer.replaceChildren();
         }
-        if (syncAfterClose) {
+
+        // Midtrans snap.js terkadang mengubah inline overflow secara asinkron saat proses tutup
+        unlockPageScroll();
+        setTimeout(unlockPageScroll, 120);
+        setTimeout(unlockPageScroll, 400);
+
+        isClosing = false;
+
+        if (syncAfterClose && wasOpen) {
             await checkStatus(false, currentOrderId);
         }
     };
 
     const checkStatus = async (manual = false, preferredOrderId = null, extra = {}) => {
+        if (manual) {
+            unlockPageScroll();
+        }
         if (manual && checkBtn) {
             checkBtn.disabled = true;
             checkBtn.textContent = 'Memeriksa...';
@@ -149,6 +184,7 @@ export function initPaymentSnap() {
             }
 
             if (!res.ok) {
+                unlockPageScroll();
                 showFeedback(data.message || 'Gagal menyiapkan pembayaran.', 'error');
                 return;
             }
@@ -189,20 +225,32 @@ export function initPaymentSnap() {
                 if (typeof window.snap.embed === 'function' && snapModal && snapContainer) {
                     snapContainer.replaceChildren();
                     snapModal.classList.add('is-open');
-                    document.body.style.overflow = 'hidden';
-                    window.snap.embed(data.token, {
-                        embedId: 'snap-container',
-                        ...callbacks,
-                    });
+                    lockPageScroll();
+                    try {
+                        window.snap.embed(data.token, {
+                            embedId: 'snap-container',
+                            ...callbacks,
+                        });
+                    } catch (_) {
+                        await closeSnapModal(false);
+                        showFeedback('Gagal memuat jendela pembayaran Midtrans. Silakan coba lagi.', 'error');
+                    }
                 } else {
-                    window.snap.pay(data.token, callbacks);
+                    try {
+                        window.snap.pay(data.token, callbacks);
+                    } catch (_) {
+                        unlockPageScroll();
+                        showFeedback('Gagal membuka popup pembayaran Midtrans. Silakan coba lagi.', 'error');
+                    }
                 }
             } else if (data.redirect_url) {
                 window.location.href = data.redirect_url;
             } else {
+                unlockPageScroll();
                 showFeedback(data.message || 'Konfigurasi Midtrans belum lengkap.', 'error');
             }
         } catch (_) {
+            unlockPageScroll();
             showFeedback('Tidak dapat terhubung ke server pembayaran.', 'error');
         } finally {
             if (triggerBtn) {
@@ -211,6 +259,8 @@ export function initPaymentSnap() {
             }
         }
     };
+
+    window.addEventListener('pageshow', unlockPageScroll);
 
     if (snapModalClose) {
         snapModalClose.addEventListener('click', () => closeSnapModal(true));

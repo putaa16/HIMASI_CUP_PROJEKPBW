@@ -30,7 +30,9 @@
               method="post"
               action="{{ route('pengelola.password-resets.approve', $request) }}"
               style="display:inline-block"
-              onsubmit="return confirm('Pastikan identitas pemohon sudah diverifikasi. Setujui reset password selama 6 jam?')"
+              data-confirm="Pastikan identitas pemohon ({{ $request->user->username }}) sudah diverifikasi. Setujui reset kata sandi selama 6 jam?"
+              data-confirm-title="Konfirmasi Persetujuan Reset"
+              data-confirm-label="Ya, Setujui 6 Jam"
             >
               @csrf
               <button class="btn" type="submit">Setujui 6 jam</button>
@@ -39,7 +41,10 @@
               method="post"
               action="{{ route('pengelola.password-resets.reject', $request) }}"
               style="display:inline-block"
-              onsubmit="return confirm('Tolak permohonan reset password ini?')"
+              data-confirm="Tolak permohonan reset kata sandi untuk {{ $request->user->username }}?"
+              data-confirm-title="Konfirmasi Penolakan Reset"
+              data-confirm-label="Ya, Tolak"
+              data-confirm-variant="danger"
             >
               @csrf
               <button class="btn-danger" type="submit">Tolak</button>

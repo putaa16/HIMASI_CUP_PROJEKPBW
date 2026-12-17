@@ -17,7 +17,13 @@
         </div>
       @endif
 
-      <form method="post" enctype="multipart/form-data">
+      <form
+        method="post"
+        enctype="multipart/form-data"
+        data-confirm="Pastikan seluruh data peserta dan berkas yang dipilih sudah benar. Kirim pendaftaran lomba sekarang?"
+        data-confirm-title="Konfirmasi Pendaftaran Lomba"
+        data-confirm-label="Ya, Kirim Pendaftaran"
+      >
         @csrf
         <div class="form-grid">
           @if($lomba->max_members > 1)

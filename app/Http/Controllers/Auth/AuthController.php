@@ -65,7 +65,8 @@ class AuthController extends Controller
             $request
         );
 
-        return redirect()->route($user->dashboardRoute());
+        return redirect()->route($user->dashboardRoute())
+            ->with('ok', 'Login berhasil. Selamat datang kembali, '.$user->name.'!');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -85,6 +86,7 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('home');
+        return redirect()->route('home')
+            ->with('ok', 'Anda telah berhasil keluar dari sistem.');
     }
 }

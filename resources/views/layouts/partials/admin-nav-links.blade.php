@@ -27,6 +27,7 @@
     <div class="side-nav-label">Pengawasan</div>
   @endif
   <a class="{{ request()->routeIs('dashboard.superadmin') ? 'active' : '' }}" href="{{ route('dashboard.superadmin') }}">Pengawasan</a>
+  <a class="{{ request()->routeIs('pengelola.kontak*') ? 'active' : '' }}" href="{{ route('pengelola.kontak') }}">Kelola Pengaturan</a>
   <a class="{{ request()->routeIs('pengelola.password-resets*') ? 'active' : '' }}" href="{{ route('pengelola.password-resets') }}">Permohonan reset password</a>
   <a class="{{ request()->routeIs('pengelola.pengguna*') ? 'active' : '' }}" href="{{ route('pengelola.pengguna') }}">Pengguna</a>
   <a class="{{ request()->routeIs('pengelola.logs') ? 'active' : '' }}" href="{{ route('pengelola.logs') }}">Log aktivitas</a>

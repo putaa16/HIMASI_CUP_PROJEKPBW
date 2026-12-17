@@ -6,7 +6,7 @@ Dokumen ini merupakan spesifikasi final **Sistem Informasi Pendaftaran HIMASI-Cu
 
 ## 1. Kebutuhan Fungsional (`SRS-F`)
 
-Penomoran `SRS-F-001` s.d. `SRS-F-026` mempertahankan struktur dokumen awal dengan penyempurnaan redaksi agar sesuai sistem aktual, dilengkapi `SRS-F-027` s.d. `SRS-F-032` untuk fitur tambahan yang telah diterapkan.
+Penomoran `SRS-F-001` s.d. `SRS-F-026` mempertahankan struktur dokumen awal dengan penyempurnaan redaksi agar sesuai sistem aktual, dilengkapi `SRS-F-027` s.d. `SRS-F-033` untuk fitur tambahan yang telah diterapkan maupun direncanakan.
 
 | Nomor SRS | Deskripsi |
 | --- | --- |
@@ -36,6 +36,7 @@ Penomoran `SRS-F-001` s.d. `SRS-F-026` mempertahankan struktur dokumen awal deng
 | SRS-F-014 | Sistem dapat menerima, memverifikasi keabsahan, dan memproses notifikasi (*webhook*) maupun sinkronisasi status transaksi dari *Payment Gateway* secara otomatis. |
 | **WhatsApp Gateway (Fonnte)** | |
 | SRS-F-031 | Sistem dapat mengirimkan kode OTP 6 digit ke nomor WhatsApp pengguna melalui *WhatsApp Gateway* untuk kebutuhan pemulihan dan penggantian kata sandi. |
+| SRS-F-033 | Sistem dapat mengirimkan notifikasi penolakan berkas beserta catatan penolakan ke nomor WhatsApp peserta melalui *WhatsApp Gateway* (Fonnte) apabila berkas pendaftaran ditolak oleh panitia. |
 | **Admin & Super Admin** | |
 | SRS-F-015 | Sistem dapat menampilkan *dashboard* Admin berisi ringkasan jumlah pendaftar, status verifikasi berkas, dan rekap pendaftar per kategori lomba. |
 | SRS-F-016 | Sistem dapat menyediakan fitur pengelolaan data perlombaan dan kategori lomba (tambah, ubah, hapus, pengaturan deskripsi/biaya/kuota/jadwal/tautan grup WA, serta aktif/nonaktif kategori). |
@@ -85,7 +86,7 @@ Penomoran `SRS-F-001` s.d. `SRS-F-026` mempertahankan struktur dokumen awal deng
 | | Ketua Pelaksana | Memantau rekap peserta, rekap kategori & kuota, serta ringkasan keuangan secara *read-only*. |
 | | Super Admin | Mengawasi seluruh sistem, mengelola pengguna & hak akses, mengatur acara, memproses permohonan reset password, melihat log aktivitas, serta memiliki akses lintas operasional. |
 | **Aktor Eksternal** | *Payment Gateway* (Midtrans) | Memproses transaksi pembayaran peserta dan mengirimkan notifikasi status transaksi (*webhook*). |
-| | *WhatsApp Gateway* (Fonnte) | Mengirimkan kode OTP 6 digit ke nomor WhatsApp pengguna. |
+| | *WhatsApp Gateway* (Fonnte) | Mengirimkan kode OTP 6 digit serta notifikasi penolakan berkas ke nomor WhatsApp pengguna. |
 
 ---
 
@@ -113,6 +114,7 @@ Penomoran `SRS-F-001` s.d. `SRS-F-026` mempertahankan struktur dokumen awal deng
 | **Operasional Admin** | Lihat Dashboard Admin | Admin, Super Admin | Asosiasi langsung | `SRS-F-015` |
 | | Kelola Perlombaan & Kategori Lomba | Admin, Super Admin | Asosiasi langsung | `SRS-F-016` |
 | | Verifikasi Pendaftaran & Berkas | Admin, Super Admin | Asosiasi langsung | `SRS-F-017` |
+| | Kirim Notifikasi Penolakan Berkas via WhatsApp | *WhatsApp Gateway* (Fonnte) | `«extend»` → Verifikasi Pendaftaran & Berkas *(saat berkas ditolak)* | `SRS-F-033` |
 | **Keuangan Bendahara** | Lihat Dashboard Bendahara | Bendahara, Super Admin | Asosiasi langsung | `SRS-F-018` |
 | | Pantau Pembayaran & Rekap Keuangan | Bendahara, Super Admin | Asosiasi langsung | `SRS-F-019`, `020` |
 | | Ekspor Laporan Keuangan (CSV/Excel) | Bendahara, Super Admin | `«extend»` → Pantau Pembayaran & Rekap Keuangan | `SRS-F-020` |
@@ -179,6 +181,7 @@ rectangle "Sistem Informasi Pendaftaran HIMASI-Cup" {
   usecase "Lihat Dashboard Admin" as UC_DashAdmin
   usecase "Kelola Perlombaan &\nKategori Lomba" as UC_KelolaLomba
   usecase "Verifikasi Pendaftaran\n& Berkas" as UC_Verif
+  usecase "Kirim Notifikasi Penolakan\nBerkas via WhatsApp" as UC_NotifTolak
 
   ' Keuangan Bendahara
   usecase "Lihat Dashboard Bendahara" as UC_DashBendahara
@@ -244,6 +247,7 @@ SuperAdmin -- UC_RekapKeu
 UC_ProsesBayar -- Midtrans
 UC_Webhook -- Midtrans
 UC_Otp -- Fonnte
+UC_NotifTolak -- Fonnte
 
 ' Relasi Include & Extend
 UC_Forgot ..> UC_Otp : <<include>>
@@ -253,6 +257,7 @@ UC_BayarUlang ..> UC_Bayar : <<extend>>
 UC_Reupload ..> UC_Riwayat : <<extend>>
 UC_File ..> UC_Riwayat : <<extend>>
 UC_File ..> UC_Verif : <<extend>>
+UC_NotifTolak ..> UC_Verif : <<extend>>
 UC_Export ..> UC_PantauBayar : <<extend>>
 @enduml
 ```
@@ -261,6 +266,6 @@ UC_Export ..> UC_PantauBayar : <<extend>>
 
 ## 4. Ringkasan Perbaikan yang Dilakukan dari Versi Sebelumnya
 
-1. **Penyelarasan Redaksi SRS Fungsional:** Memperbarui `SRS-F-001` s.d. `SRS-F-026` (termasuk status `kedaluwarsa`, fitur ekspor CSV/Excel, *read-only* Ketua, dan aktivasi akun) serta menambahkan `SRS-F-027` s.d. `SRS-F-032` agar seluruh fitur sistem tercakup.
+1. **Penyelarasan Redaksi SRS Fungsional:** Memperbarui `SRS-F-001` s.d. `SRS-F-026` (termasuk status `kedaluwarsa`, fitur ekspor CSV/Excel, *read-only* Ketua, dan aktivasi akun) serta menambahkan `SRS-F-027` s.d. `SRS-F-033` (termasuk notifikasi penolakan berkas melalui WhatsApp/Fonnte) agar seluruh fitur sistem tercakup.
 2. **Kelengkapan SRS Non-Fungsional:** Menambahkan 8 poin `SRS-NF-001` s.d. `SRS-NF-008` yang ringkas, terukur, dan bebas dari jargon implementasi kode yang berlebihan.
 3. **Koreksi Standar UML pada Use Case Diagram:** Menghapus 3 *typo* (`Bayar Pendaftaraan`, `LIhat Dashboard Pengawasan`, `Link Grup Whatsapp`), membetulkan relasi `Registrasi Akun` dan `Logout` agar tidak menjadi `«extend»` dari `Login`, menyederhanakan panah dengan generalisasi `Pengguna Terdaftar`, serta menambahkan aktor **WhatsApp Gateway (Fonnte)**.

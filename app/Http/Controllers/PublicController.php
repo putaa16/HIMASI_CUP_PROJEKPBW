@@ -3,27 +3,47 @@
 namespace App\Http\Controllers;
 
 use App\Models\Competition;
+use App\Models\Setting;
+use Illuminate\View\View;
 
+/**
+ * Controller halaman portal publik yang dapat diakses tanpa login (Beranda, Daftar Lomba, Detail Lomba, Kontak).
+ */
 class PublicController extends Controller
 {
-    public function home()
+    public function home(): View
     {
         $lomba = Competition::where('active', true)->orderBy('name')->get();
+        $settings = Setting::getMany(['event_date', 'deadline']);
 
-        return view('home', compact('lomba'));
-    }
-
-    public function index()
-    {
-        return view('lomba.index', [
-            'lomba' => Competition::where('active', true)->orderBy('name')->get(),
+        return view('public.home', [
+            'lomba' => $lomba,
+            'eventDate' => $settings['event_date'],
+            'deadline' => $settings['deadline'],
         ]);
     }
 
-    public function show(Competition $lomba)
+    public function index(): View
+    {
+        $lomba = Competition::where('active', true)->orderBy('name')->get();
+
+        return view('public.lomba.index', compact('lomba'));
+    }
+
+    public function show(Competition $lomba): View
     {
         abort_unless($lomba->active, 404);
 
-        return view('lomba.show', compact('lomba'));
+        return view('public.lomba.show', [
+            'lomba' => $lomba,
+            'globalDeadline' => Setting::getValue('deadline'),
+        ]);
+    }
+
+    public function contact(): View
+    {
+        return view('public.kontak', [
+            'contacts' => Setting::getValue('contacts'),
+        ]);
     }
 }

@@ -5,10 +5,16 @@ namespace App\Http\Controllers\Webhook;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Payment;
-use App\Services\{ActivityLogService, MidtransService};
+use App\Services\ActivityLogService;
+use App\Services\MidtransService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Controller penerima notifikasi webhook server-to-server dari Midtrans.
+ * Memverifikasi signature SHA-512, validasi nominal, dan pembaruan status secara idempoten.
+ */
 class MidtransWebhookController extends Controller
 {
     public function __construct(
@@ -16,32 +22,34 @@ class MidtransWebhookController extends Controller
         private readonly ActivityLogService $activityLogs,
     ) {}
 
-    public function handle(Request $r)
+    public function handle(Request $request): JsonResponse
     {
-        $data = $r->validate([
-            'order_id' => 'required|string',
-            'status_code' => 'required|string',
-            'gross_amount' => 'required',
-            'signature_key' => 'required|string',
-            'transaction_status' => 'required|string',
-            'fraud_status' => 'nullable|string',
-            'transaction_id' => 'nullable|string',
-            'payment_type' => 'nullable|string',
+        $data = $request->validate([
+            'order_id' => ['required', 'string'],
+            'status_code' => ['required', 'string'],
+            'gross_amount' => ['required'],
+            'signature_key' => ['required', 'string'],
+            'transaction_status' => ['required', 'string'],
+            'fraud_status' => ['nullable', 'string'],
+            'transaction_id' => ['nullable', 'string'],
+            'payment_type' => ['nullable', 'string'],
         ]);
 
-        $rawGrossAmount = (string) $r->input('gross_amount');
-        if (!$this->midtrans->verifyWebhookSignature(
+        $rawGrossAmount = (string) $request->input('gross_amount');
+        $isValidSignature = $this->midtrans->verifyWebhookSignature(
             $data['order_id'],
             $data['status_code'],
             $rawGrossAmount,
             $data['signature_key']
-        )) {
+        );
+
+        if (! $isValidSignature) {
             abort(403);
         }
 
         $status = $this->midtrans->mapStatus($data['transaction_status'], $data['fraud_status'] ?? null);
 
-        DB::transaction(function () use ($data, $status, $r) {
+        DB::transaction(function () use ($data, $status, $request): void {
             $payment = Payment::where('order_id', $data['order_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -50,7 +58,8 @@ class MidtransWebhookController extends Controller
                 abort(400);
             }
 
-            if ($payment->status === PaymentStatus::Lunas->value) {
+            // Idempotensi: transaksi yang sudah lunas tidak boleh diturunkan statusnya oleh replay webhook
+            if ($payment->isPaid()) {
                 return;
             }
 
@@ -59,15 +68,15 @@ class MidtransWebhookController extends Controller
                 'paid_at' => $status === PaymentStatus::Lunas ? now() : $payment->paid_at,
                 'transaction_id' => $data['transaction_id'] ?? $payment->transaction_id,
                 'payment_type' => $data['payment_type'] ?? $payment->payment_type,
-                'gateway_payload' => $r->all(),
+                'gateway_payload' => $request->all(),
             ]);
 
             $this->activityLogs->record(
                 'Webhook pembayaran Midtrans',
                 $payment,
-                $payment->order_id . ' — ' . $status->value . ' (' . $data['transaction_status'] . ')',
+                $payment->order_id.' — '.$status->value.' ('.$data['transaction_status'].')',
                 $payment->registration?->user_id,
-                $r
+                $request
             );
         });
 

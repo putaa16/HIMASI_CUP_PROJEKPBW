@@ -6,6 +6,9 @@ use App\Models\ActivityLog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
+/**
+ * Service pencatatan log aktivitas penting (audit trail) ke tabel `activity_logs`.
+ */
 class ActivityLogService
 {
     public function record(

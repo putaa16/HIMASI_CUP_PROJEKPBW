@@ -19,13 +19,14 @@ class SimulateMidtransWebhook extends Command
 
     public function handle(Kernel $kernel): int
     {
-        if (!app()->isLocal()) {
+        if (! app()->isLocal()) {
             $this->error('Perintah ini hanya boleh dijalankan pada lingkungan lokal (APP_ENV=local).');
+
             return self::FAILURE;
         }
 
         $orderId = $this->argument('order_id');
-        if (!$orderId) {
+        if (! $orderId) {
             $pending = Payment::with('registration.competition', 'registration.user')
                 ->where('status', 'menunggu')
                 ->latest('id')
@@ -33,6 +34,7 @@ class SimulateMidtransWebhook extends Command
 
             if ($pending->isEmpty()) {
                 $this->info('Tidak ada transaksi berstatus "menunggu".');
+
                 return self::SUCCESS;
             }
 
@@ -42,18 +44,20 @@ class SimulateMidtransWebhook extends Command
                     $p->order_id,
                     $p->registration?->user?->name ?? '-',
                     $p->registration?->competition?->name ?? '-',
-                    'Rp' . number_format($p->amount, 0, ',', '.'),
+                    'Rp'.number_format($p->amount, 0, ',', '.'),
                     $p->status,
                 ])->all()
             );
 
             $this->line('Jalankan contoh: php artisan midtrans:webhook <ORDER_ID> --status=settlement');
+
             return self::SUCCESS;
         }
 
         $payment = Payment::where('order_id', $orderId)->first();
-        if (!$payment) {
+        if (! $payment) {
             $this->error("Transaksi dengan order_id '{$orderId}' tidak ditemukan.");
+
             return self::FAILURE;
         }
 
@@ -67,7 +71,7 @@ class SimulateMidtransWebhook extends Command
         };
         $grossAmount = number_format((float) $payment->amount, 2, '.', '');
         $signatureSecret = (string) (config('himasi.midtrans_signature_secret_key') ?: config('himasi.midtrans_server_key'));
-        $signatureKey = hash('sha512', $payment->order_id . $statusCode . $grossAmount . $signatureSecret);
+        $signatureKey = hash('sha512', $payment->order_id.$statusCode.$grossAmount.$signatureSecret);
 
         $payload = [
             'order_id' => $payment->order_id,
@@ -75,7 +79,7 @@ class SimulateMidtransWebhook extends Command
             'gross_amount' => $grossAmount,
             'signature_key' => $signatureKey,
             'transaction_status' => $txStatus,
-            'transaction_id' => 'LOCAL-SIM-' . now()->format('His') . '-' . $payment->id,
+            'transaction_id' => 'LOCAL-SIM-'.now()->format('His').'-'.$payment->id,
             'payment_type' => $paymentType,
             'fraud_status' => $fraudStatus,
             'transaction_time' => now('Asia/Jakarta')->format('Y-m-d H:i:s'),
@@ -99,11 +103,13 @@ class SimulateMidtransWebhook extends Command
             $this->info("Webhook simulasi sukses (HTTP {$response->getStatusCode()})!");
             $this->line("Order ID : {$payment->order_id}");
             $this->line("Status DB: {$payment->status}");
-            $this->line("Paid At  : " . ($payment->paid_at ?: '-'));
+            $this->line('Paid At  : '.($payment->paid_at ?: '-'));
+
             return self::SUCCESS;
         }
 
-        $this->error("Webhook gagal (HTTP {$response->getStatusCode()}): " . $response->getContent());
+        $this->error("Webhook gagal (HTTP {$response->getStatusCode()}): ".$response->getContent());
+
         return self::FAILURE;
     }
 }

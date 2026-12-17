@@ -3,10 +3,17 @@
 namespace App\Services;
 
 use App\Enums\PaymentStatus;
-use App\Models\{Payment, Registration, User};
-use Illuminate\Support\Facades\{DB, Http, Log};
+use App\Models\Payment;
+use App\Models\Registration;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
+/**
+ * Service integrasi pembayaran Midtrans (Snap API, verifikasi signature webhook, dan sinkronisasi status).
+ */
 class MidtransService
 {
     public function __construct(private readonly ActivityLogService $activityLogs) {}
@@ -15,7 +22,7 @@ class MidtransService
     {
         return Payment::create([
             'registration_id' => $registration->id,
-            'order_id' => 'HC-' . now()->format('YmdHis') . '-' . str_pad((string) $registration->id, 5, '0', STR_PAD_LEFT) . '-' . strtoupper(Str::random(4)),
+            'order_id' => 'HC-'.now()->format('YmdHis').'-'.str_pad((string) $registration->id, 5, '0', STR_PAD_LEFT).'-'.strtoupper(Str::random(4)),
             'amount' => $registration->competition->fee,
             'status' => PaymentStatus::Menunggu->value,
             'expires_at' => now()->addHours(24),
@@ -40,13 +47,13 @@ class MidtransService
         }
 
         $serverKey = config('himasi.midtrans_server_key');
-        if (!$serverKey) {
+        if (! $serverKey) {
             return [
                 'ok' => false,
                 'unconfigured' => true,
                 'status' => 422,
                 'order_id' => $payment->order_id,
-                'message' => 'Tagihan siap dibayar (' . $payment->order_id . '). Konfigurasi Midtrans Sandbox belum tersedia.',
+                'message' => 'Tagihan siap dibayar ('.$payment->order_id.'). Konfigurasi Midtrans Sandbox belum tersedia.',
             ];
         }
 
@@ -112,7 +119,7 @@ class MidtransService
     public function verifyWebhookSignature(string $orderId, string $statusCode, string $rawGrossAmount, string $signatureKey): bool
     {
         $signatureSecret = (string) (config('himasi.midtrans_signature_secret_key') ?: config('himasi.midtrans_server_key'));
-        $expected = hash('sha512', $orderId . $statusCode . $rawGrossAmount . $signatureSecret);
+        $expected = hash('sha512', $orderId.$statusCode.$rawGrossAmount.$signatureSecret);
 
         return hash_equals($expected, $signatureKey);
     }
@@ -159,7 +166,7 @@ class MidtransService
 
         foreach ($candidates as $candidate) {
             $allowTransitionFromNonWaiting = $candidate->status !== PaymentStatus::Menunggu->value;
-            $useHint = !$preferredOrderId || $candidate->order_id === $preferredOrderId;
+            $useHint = ! $preferredOrderId || $candidate->order_id === $preferredOrderId;
             $note = $this->syncFromMidtrans(
                 $candidate,
                 $allowTransitionFromNonWaiting,
@@ -184,15 +191,15 @@ class MidtransService
         ?string $hintPaymentType = null
     ): ?string {
         $serverKey = config('himasi.midtrans_server_key');
-        if ($payment->status === PaymentStatus::Lunas->value || !$payment->snap_token || !$serverKey) {
+        if ($payment->status === PaymentStatus::Lunas->value || ! $payment->snap_token || ! $serverKey) {
             return null;
         }
-        if (!$onlyIfSettled && $payment->status !== PaymentStatus::Menunggu->value) {
+        if (! $onlyIfSettled && $payment->status !== PaymentStatus::Menunggu->value) {
             return null;
         }
 
         $apiBase = rtrim((string) config('himasi.midtrans_api_url'), '/');
-        if (!$apiBase) {
+        if (! $apiBase) {
             return null;
         }
 
@@ -203,7 +210,7 @@ class MidtransService
             foreach ($identifiers as $identifier) {
                 $candidateRes = Http::timeout(8)
                     ->withBasicAuth($serverKey, '')
-                    ->get($apiBase . '/' . urlencode($identifier) . '/status');
+                    ->get($apiBase.'/'.urlencode($identifier).'/status');
 
                 $res = $candidateRes;
                 if ($candidateRes->successful() && $candidateRes->json('status_code') !== '404') {
@@ -211,24 +218,25 @@ class MidtransService
                 }
             }
 
-            if (!$res) {
+            if (! $res) {
                 return null;
             }
 
             if ($res->status() === 404 || $res->json('status_code') === '404') {
-                if (!config('himasi.midtrans_is_production') && $this->checkSandboxSnapSucceeded($payment, $serverKey, $hintTransactionId, $hintPaymentType)) {
+                if (! config('himasi.midtrans_is_production') && $this->checkSandboxSnapSucceeded($payment, $serverKey, $hintTransactionId, $hintPaymentType)) {
                     return null;
                 }
+
                 return 'Belum ada metode pembayaran yang dipilih. Klik Bayar Sekarang untuk memilih metode.';
             }
 
-            if (!$res->successful()) {
-                return 'Belum bisa memeriksa status ke Midtrans (HTTP ' . $res->status() . ').';
+            if (! $res->successful()) {
+                return 'Belum bisa memeriksa status ke Midtrans (HTTP '.$res->status().').';
             }
 
             $txStatus = $res->json('transaction_status');
             $grossAmount = $res->json('gross_amount');
-            if (!$txStatus || $grossAmount === null) {
+            if (! $txStatus || $grossAmount === null) {
                 return null;
             }
             if ((int) round((float) $grossAmount, 0) !== (int) $payment->amount) {
@@ -245,7 +253,7 @@ class MidtransService
 
             DB::transaction(function () use ($payment, $mapped, $res, $txStatus) {
                 $locked = Payment::lockForUpdate()->find($payment->id);
-                if (!$locked || $locked->status === PaymentStatus::Lunas->value) {
+                if (! $locked || $locked->status === PaymentStatus::Lunas->value) {
                     return;
                 }
                 $locked->update([
@@ -259,15 +267,17 @@ class MidtransService
                 $this->activityLogs->record(
                     'Sinkronisasi status pembayaran Midtrans',
                     $locked,
-                    $locked->order_id . ' — ' . $mapped->value . ' (' . $txStatus . ')',
+                    $locked->order_id.' — '.$mapped->value.' ('.$txStatus.')',
                     $locked->registration?->user_id
                 );
             });
 
             $payment->refresh();
+
             return null;
         } catch (\Throwable $e) {
             report($e);
+
             return 'Gagal terhubung ke Midtrans untuk cek status.';
         }
     }
@@ -279,33 +289,33 @@ class MidtransService
         ?string $hintPaymentType = null
     ): bool {
         $snapBase = rtrim((string) config('himasi.midtrans_snap_url'), '/');
-        if (!$snapBase || !$payment->snap_token) {
+        if (! $snapBase || ! $payment->snap_token) {
             return false;
         }
 
         try {
             $snapRes = Http::timeout(8)
                 ->withBasicAuth($serverKey, '')
-                ->get($snapBase . '/' . urlencode($payment->snap_token));
+                ->get($snapBase.'/'.urlencode($payment->snap_token));
 
             $messages = $snapRes->json('error_messages');
             $succeeded = $snapRes->status() === 409
                 && is_array($messages)
                 && collect($messages)->contains(fn ($m) => is_string($m) && str_contains(strtolower($m), 'transaction has been succeed'));
 
-            if (!$succeeded) {
+            if (! $succeeded) {
                 return false;
             }
 
             DB::transaction(function () use ($payment, $snapRes, $hintTransactionId, $hintPaymentType) {
                 $locked = Payment::lockForUpdate()->find($payment->id);
-                if (!$locked || $locked->status === PaymentStatus::Lunas->value) {
+                if (! $locked || $locked->status === PaymentStatus::Lunas->value) {
                     return;
                 }
                 $locked->update([
                     'status' => PaymentStatus::Lunas->value,
                     'paid_at' => now(),
-                    'transaction_id' => $hintTransactionId ?: ($locked->transaction_id ?: 'SNAP-' . substr($locked->snap_token, 0, 12)),
+                    'transaction_id' => $hintTransactionId ?: ($locked->transaction_id ?: 'SNAP-'.substr($locked->snap_token, 0, 12)),
                     'payment_type' => $hintPaymentType ?: ($locked->payment_type ?: 'snap_sandbox'),
                     'gateway_payload' => [
                         'source' => 'midtrans_snap_sandbox_status',
@@ -317,15 +327,17 @@ class MidtransService
                 $this->activityLogs->record(
                     'Sinkronisasi status pembayaran Midtrans',
                     $locked,
-                    $locked->order_id . ' — lunas (snap_sandbox_409)',
+                    $locked->order_id.' — lunas (snap_sandbox_409)',
                     $locked->registration?->user_id
                 );
             });
 
             $payment->refresh();
+
             return true;
         } catch (\Throwable $e) {
             report($e);
+
             return false;
         }
     }

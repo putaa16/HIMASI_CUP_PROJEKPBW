@@ -1,12 +1,32 @@
 <?php
+
 namespace App\Models;
+
 use App\Support\Aturan;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Model cabang perlombaan HIMASI-Cup (tabel `competitions`).
+ */
 class Competition extends Model
 {
-    protected $guarded = [];
+    protected $fillable = [
+        'name',
+        'slug',
+        'description',
+        'rules',
+        'min_members',
+        'max_members',
+        'fee',
+        'quota',
+        'whatsapp_group_link',
+        'registration_start',
+        'registration_end',
+        'needs_artwork',
+        'active',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -17,37 +37,47 @@ class Competition extends Model
         ];
     }
 
-    public function registrations() { return $this->hasMany(Registration::class); }
-
-    public static function setting(string $key): ?string { return DB::table('settings')->where('key', $key)->value('value'); }
-
-    public function whatsappGroupUrl(): ?string
+    public function registrations(): HasMany
     {
-        return $this->whatsapp_group_link ?: self::setting('whatsapp_group');
+        return $this->hasMany(Registration::class);
     }
 
+    /**
+     * Shortcut kompatibel untuk membaca pengaturan global acara (mendelegasikan ke Model Setting).
+     */
+    public static function setting(string $key): ?string
+    {
+        return Setting::getValue($key);
+    }
+
+    /**
+     * Tautan grup WhatsApp khusus cabang lomba ini, atau jatuh ke tautan global acara.
+     */
+    public function whatsappGroupUrl(): ?string
+    {
+        return $this->whatsapp_group_link ?: Setting::getValue('whatsapp_group');
+    }
+
+    /**
+     * Periksa apakah cabang lomba ini boleh didaftari saat ini.
+     * Mengembalikan `null` jika terbuka, atau string alasan penolakan jika ditutup.
+     */
     public function alasanTutup(): ?string
     {
         $terisi = $this->registrations()
-            ->whereHas('payments', function ($q) {
-                $q->where('status', 'lunas')
-                  ->orWhere(function ($waiting) {
-                      $waiting->where('status', 'menunggu')
-                              ->where(fn ($w) => $w->whereNull('expires_at')->orWhere('expires_at', '>', now()));
-                  });
-            })
+            ->occupyingQuota()
             ->count();
 
-        $mulai = $this->registration_start?->toDateString();
-        $batas = $this->registration_end?->toDateString() ?: self::setting('deadline');
+        $tanggalMulai = $this->registration_start?->toDateString();
+        $tanggalBatas = $this->registration_end?->toDateString() ?: Setting::getValue('deadline');
 
         return Aturan::tolak(
-            $this->active,
-            $batas,
+            (bool) $this->active,
+            $tanggalBatas,
             now('Asia/Jakarta')->toDateString(),
             $this->quota,
             $terisi,
-            $mulai
+            $tanggalMulai
         );
     }
 }

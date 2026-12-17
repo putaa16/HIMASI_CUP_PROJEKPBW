@@ -1,13 +1,20 @@
 <?php
+
 namespace App\Services;
 
 use Illuminate\Support\Facades\RateLimiter;
 
+/**
+ * Service pembatasan frekuensi permintaan OTP (cooldown 60 detik, limit per jam, per hari, dan per IP).
+ */
 class OtpThrottleService
 {
     public const COOLDOWN_SECONDS = 60;
+
     public const MAX_PER_HOUR_USER = 5;
+
     public const MAX_PER_DAY_PHONE = 10;
+
     public const MAX_PER_MINUTE_IP = 15;
 
     public function checkIp(string $ip): ?array
@@ -15,6 +22,7 @@ class OtpThrottleService
         $ipKey = $this->ipKey($ip);
         if (RateLimiter::tooManyAttempts($ipKey, self::MAX_PER_MINUTE_IP)) {
             $seconds = max(1, RateLimiter::availableIn($ipKey));
+
             return [
                 'reason' => 'ip',
                 'retry_after' => $seconds,
@@ -34,6 +42,7 @@ class OtpThrottleService
         $cooldownKey = $this->cooldownKey($phoneOrKey);
         if (RateLimiter::tooManyAttempts($cooldownKey, 1)) {
             $seconds = max(1, RateLimiter::availableIn($cooldownKey));
+
             return [
                 'reason' => 'cooldown',
                 'retry_after' => $seconds,
@@ -46,6 +55,7 @@ class OtpThrottleService
             if (RateLimiter::tooManyAttempts($hourKey, self::MAX_PER_HOUR_USER)) {
                 $seconds = max(1, RateLimiter::availableIn($hourKey));
                 $minutes = (int) ceil($seconds / 60);
+
                 return [
                     'reason' => 'hour',
                     'retry_after' => $seconds,
@@ -57,6 +67,7 @@ class OtpThrottleService
         $dayKey = $this->dayKey($phoneOrKey);
         if (RateLimiter::tooManyAttempts($dayKey, self::MAX_PER_DAY_PHONE)) {
             $seconds = max(1, RateLimiter::availableIn($dayKey));
+
             return [
                 'reason' => 'day',
                 'retry_after' => $seconds,
@@ -80,26 +91,27 @@ class OtpThrottleService
     public function cooldownRemaining(string $phoneOrKey): int
     {
         $key = $this->cooldownKey($phoneOrKey);
+
         return RateLimiter::tooManyAttempts($key, 1) ? max(1, RateLimiter::availableIn($key)) : 0;
     }
 
     private function ipKey(string $ip): string
     {
-        return 'otp:ip:' . $ip;
+        return 'otp:ip:'.$ip;
     }
 
     private function cooldownKey(string $phoneOrKey): string
     {
-        return 'otp:cooldown:' . $phoneOrKey;
+        return 'otp:cooldown:'.$phoneOrKey;
     }
 
     private function hourKey(int $userId): string
     {
-        return 'otp:hour:user:' . $userId;
+        return 'otp:hour:user:'.$userId;
     }
 
     private function dayKey(string $phoneOrKey): string
     {
-        return 'otp:day:phone:' . $phoneOrKey;
+        return 'otp:day:phone:'.$phoneOrKey;
     }
 }

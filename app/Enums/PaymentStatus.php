@@ -2,6 +2,9 @@
 
 namespace App\Enums;
 
+/**
+ * Daftar status transaksi pembayaran lomba (sinkron dengan Midtrans).
+ */
 enum PaymentStatus: string
 {
     case Menunggu = 'menunggu';

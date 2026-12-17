@@ -2,37 +2,48 @@
 
 namespace App\Http\Controllers\Peserta;
 
-use App\Enums\{FileVerificationStatus, PaymentStatus};
+use App\Enums\FileVerificationStatus;
+use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\{ReuploadFilesRequest, StoreRegistrationRequest};
-use App\Models\{Competition, Payment, Registration};
+use App\Http\Requests\Peserta\ReuploadFilesRequest;
+use App\Http\Requests\Peserta\StoreRegistrationRequest;
+use App\Models\Competition;
+use App\Models\Payment;
+use App\Models\Registration;
 use App\Services\ActivityLogService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\{DB, Storage};
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
+/**
+ * Controller alur pendaftaran lomba peserta (formulir, simpan pendaftaran + berkas, riwayat, dan unggah ulang berkas ditolak).
+ */
 class RegistrationController extends Controller
 {
     public function __construct(private readonly ActivityLogService $activityLogs) {}
 
-    public function form(Competition $lomba)
+    public function form(Competition $lomba): View|RedirectResponse
     {
         if ($alasan = $lomba->alasanTutup()) {
             return redirect()->route('lomba.show', $lomba)->with('ok', $alasan);
         }
 
-        return view('lomba.form', compact('lomba'));
+        return view('peserta.pendaftaran-form', compact('lomba'));
     }
 
-    public function store(StoreRegistrationRequest $r, Competition $lomba)
+    public function store(StoreRegistrationRequest $request, Competition $lomba): RedirectResponse
     {
         $storedPaths = [];
 
         try {
-            $registration = DB::transaction(function () use ($r, $lomba, &$storedPaths) {
-                $c = Competition::lockForUpdate()->findOrFail($lomba->id);
-                $alasan = $c->alasanTutup();
-                if (!$alasan && $c->registrations()->where('user_id', $r->user()->id)->exists()) {
+            $registration = DB::transaction(function () use ($request, $lomba, &$storedPaths): Registration {
+                $competition = Competition::lockForUpdate()->findOrFail($lomba->id);
+
+                $alasan = $competition->alasanTutup();
+                if (! $alasan && $competition->registrations()->where('user_id', $request->user()->id)->exists()) {
                     $alasan = 'Kamu sudah mendaftar lomba ini.';
                 }
                 if ($alasan) {
@@ -40,51 +51,51 @@ class RegistrationController extends Controller
                 }
 
                 $artworkPath = null;
-                if ($c->needs_artwork) {
-                    $artworkPath = $r->file('karya')->store('karya', 'local');
+                if ($competition->needs_artwork) {
+                    $artworkPath = $request->file('karya')->store('karya', 'local');
                     $storedPaths[] = $artworkPath;
                 }
 
-                $reg = $c->registrations()->create([
-                    'user_id' => $r->user()->id,
-                    'team_name' => $c->max_members > 1 ? $r->input('team_name') : null,
+                $registration = $competition->registrations()->create([
+                    'user_id' => $request->user()->id,
+                    'team_name' => $competition->max_members > 1 ? $request->input('team_name') : null,
                     'artwork_path' => $artworkPath,
                 ]);
 
-                for ($i = 0; $i < $c->max_members; $i++) {
-                    if (!$r->hasFile("ktm.$i")) {
+                for ($i = 0; $i < $competition->max_members; $i++) {
+                    if (! $request->hasFile("ktm.{$i}")) {
                         continue;
                     }
-                    $ktmPath = $r->file("ktm.$i")->store('ktm', 'local');
+
+                    $ktmPath = $request->file("ktm.{$i}")->store('ktm', 'local');
                     $storedPaths[] = $ktmPath;
-                    $reg->members()->create([
-                        'name' => $r->input("nama.$i"),
+
+                    $registration->members()->create([
+                        'name' => $request->input("nama.{$i}"),
                         'ktm_path' => $ktmPath,
                     ]);
                 }
 
                 Payment::create([
-                    'registration_id' => $reg->id,
-                    'order_id' => 'HC-' . now()->format('YmdHis') . '-' . str_pad((string) $reg->id, 5, '0', STR_PAD_LEFT),
-                    'amount' => $c->fee,
+                    'registration_id' => $registration->id,
+                    'order_id' => 'HC-'.now()->format('YmdHis').'-'.str_pad((string) $registration->id, 5, '0', STR_PAD_LEFT),
+                    'amount' => $competition->fee,
                     'status' => PaymentStatus::Menunggu->value,
                     'expires_at' => now()->addHours(24),
                 ]);
 
                 $this->activityLogs->record(
                     'Mendaftar cabang lomba',
-                    $reg,
-                    ($reg->registration_code ?: '#' . $reg->id) . ' — ' . $c->name,
-                    $r->user()->id,
-                    $r
+                    $registration,
+                    ($registration->registration_code ?: '#'.$registration->id).' — '.$competition->name,
+                    $request->user()->id,
+                    $request
                 );
 
-                return $reg;
+                return $registration;
             });
         } catch (\Throwable $e) {
-            foreach ($storedPaths as $path) {
-                Storage::disk('local')->delete($path);
-            }
+            $this->deleteLocalFiles($storedPaths);
             throw $e;
         }
 
@@ -92,34 +103,34 @@ class RegistrationController extends Controller
             ->with('ok', 'Pendaftaran terkirim. Lanjutkan pembayaran dalam 24 jam.');
     }
 
-    public function riwayat(Request $r)
+    public function riwayat(Request $request): View
     {
-        return view('lomba.riwayat', [
-            'daftar' => Registration::with('competition', 'members', 'payment', 'paidPayment')
-                ->where('user_id', $r->user()->id)
-                ->latest()
-                ->get(),
-        ]);
+        $daftar = Registration::with('competition', 'members', 'payment', 'paidPayment')
+            ->where('user_id', $request->user()->id)
+            ->latest()
+            ->get();
+
+        return view('peserta.riwayat', compact('daftar'));
     }
 
-    public function reupload(ReuploadFilesRequest $r, Registration $registration)
+    public function reupload(ReuploadFilesRequest $request, Registration $registration): RedirectResponse
     {
         $registration->load(['competition', 'members']);
 
-        if ($registration->file_status !== FileVerificationStatus::Ditolak->value) {
+        if (! $registration->isFileRejected()) {
             return redirect()->route('peserta.tagihan', $registration)
                 ->withErrors(['berkas' => 'Unggah ulang berkas hanya tersedia saat status berkas ditolak panitia.']);
         }
 
-        $hasAnyFile = ($registration->competition->needs_artwork && $r->hasFile('karya'));
+        $hasAnyFile = $registration->competition->needs_artwork && $request->hasFile('karya');
         foreach ($registration->members as $member) {
-            if ($r->hasFile("ktm.{$member->id}")) {
+            if ($request->hasFile("ktm.{$member->id}")) {
                 $hasAnyFile = true;
                 break;
             }
         }
 
-        if (!$hasAnyFile) {
+        if (! $hasAnyFile) {
             return back()->withErrors(['berkas' => 'Pilih minimal satu berkas (KTM atau karya) untuk diunggah ulang.']);
         }
 
@@ -127,16 +138,16 @@ class RegistrationController extends Controller
         $newPaths = [];
 
         try {
-            DB::transaction(function () use ($r, $registration, &$oldPaths, &$newPaths) {
-                $locked = Registration::with('members')->lockForUpdate()->findOrFail($registration->id);
-                if ($locked->file_status !== FileVerificationStatus::Ditolak->value) {
+            DB::transaction(function () use ($request, $registration, &$oldPaths, &$newPaths): void {
+                $locked = Registration::with('members', 'competition')->lockForUpdate()->findOrFail($registration->id);
+                if (! $locked->isFileRejected()) {
                     return;
                 }
 
                 foreach ($locked->members as $member) {
                     $field = "ktm.{$member->id}";
-                    if ($r->hasFile($field)) {
-                        $stored = $r->file($field)->store('ktm', 'local');
+                    if ($request->hasFile($field)) {
+                        $stored = $request->file($field)->store('ktm', 'local');
                         $newPaths[] = $stored;
                         if ($member->ktm_path) {
                             $oldPaths[] = $member->ktm_path;
@@ -145,13 +156,13 @@ class RegistrationController extends Controller
                     }
                 }
 
-                if ($locked->competition->needs_artwork && $r->hasFile('karya')) {
-                    $storedArt = $r->file('karya')->store('karya', 'local');
-                    $newPaths[] = $storedArt;
+                if ($locked->competition->needs_artwork && $request->hasFile('karya')) {
+                    $storedArtwork = $request->file('karya')->store('karya', 'local');
+                    $newPaths[] = $storedArtwork;
                     if ($locked->artwork_path) {
                         $oldPaths[] = $locked->artwork_path;
                     }
-                    $locked->artwork_path = $storedArt;
+                    $locked->artwork_path = $storedArtwork;
                 }
 
                 $locked->file_status = FileVerificationStatus::Menunggu->value;
@@ -163,25 +174,33 @@ class RegistrationController extends Controller
                 $this->activityLogs->record(
                     'Mengunggah ulang berkas pendaftaran',
                     $locked,
-                    ($locked->registration_code ?: '#' . $locked->id) . ' — ' . count($newPaths) . ' berkas diperbarui',
-                    $r->user()->id,
-                    $r
+                    ($locked->registration_code ?: '#'.$locked->id).' — '.count($newPaths).' berkas diperbarui',
+                    $request->user()->id,
+                    $request
                 );
             });
         } catch (\Throwable $e) {
-            foreach ($newPaths as $p) {
-                Storage::disk('local')->delete($p);
-            }
+            $this->deleteLocalFiles($newPaths);
             throw $e;
         }
 
-        foreach ($oldPaths as $oldPath) {
-            if ($oldPath && Storage::disk('local')->exists($oldPath)) {
-                Storage::disk('local')->delete($oldPath);
-            }
-        }
+        $this->deleteLocalFiles($oldPaths);
 
         return redirect()->route('peserta.tagihan', $registration)
             ->with('ok', 'Berkas perbaikan berhasil diunggah. Status berkas kembali menunggu verifikasi panitia.');
+    }
+
+    /**
+     * Hapus daftar berkas lokal (dipakai saat rollback error atau membersihkan berkas lama setelah diganti).
+     *
+     * @param  list<string>  $paths
+     */
+    private function deleteLocalFiles(array $paths): void
+    {
+        foreach ($paths as $path) {
+            if ($path && Storage::disk('local')->exists($path)) {
+                Storage::disk('local')->delete($path);
+            }
+        }
     }
 }

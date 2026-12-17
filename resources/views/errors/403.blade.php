@@ -1,11 +1,7 @@
 @extends('layouts.app')
 @section('title', '403 — Akses Ditolak')
 @section('isi')
-@php
-  $dashboardRoute = auth()->check()
-    ? (\App\Enums\UserRole::tryFrom((string) auth()->user()->role)?->dashboardRoute() ?? 'home')
-    : 'home';
-@endphp
+@php($dashboardRoute = auth()->check() ? auth()->user()->dashboardRoute() : 'home')
 <div class="error-page">
   <section class="error-card">
     <span class="error-code">ERROR 403</span>

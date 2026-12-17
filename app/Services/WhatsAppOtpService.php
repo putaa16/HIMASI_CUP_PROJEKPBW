@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Services;
 
 use App\Jobs\SendWhatsAppOtpJob;
@@ -8,11 +9,17 @@ use App\Support\Phone;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
+/**
+ * Service pembuatan, penyimpanan hash ke Cache, pengiriman via antrean, dan verifikasi OTP WhatsApp.
+ */
 class WhatsAppOtpService
 {
     public const PURPOSE_FORGOT = 'forgot_password_otp';
+
     public const PURPOSE_CHANGE = 'password_change_otp';
+
     public const TTL_SECONDS = 300;
+
     public const MAX_VERIFY_TRIES = 5;
 
     public function __construct(private readonly OtpThrottleService $throttle) {}
@@ -38,7 +45,7 @@ class WhatsAppOtpService
     public function issue(User $user, string $purpose, string $ip): array
     {
         $phone = $this->normalizePhone($user->phone);
-        if (!$phone) {
+        if (! $phone) {
             return [
                 'ok' => false,
                 'status' => 422,
@@ -90,8 +97,9 @@ class WhatsAppOtpService
         $key = $this->cacheKey($purpose, $userId);
         $entry = Cache::get($key);
 
-        if (!is_array($entry) || now()->timestamp > (int) ($entry['expires_at'] ?? 0)) {
+        if (! is_array($entry) || now()->timestamp > (int) ($entry['expires_at'] ?? 0)) {
             Cache::forget($key);
+
             return [
                 'ok' => false,
                 'message' => 'Kode OTP tidak ditemukan atau sudah kedaluwarsa. Silakan minta kode baru.',
@@ -101,6 +109,7 @@ class WhatsAppOtpService
         $tries = (int) ($entry['tries'] ?? 0);
         if ($tries >= self::MAX_VERIFY_TRIES) {
             Cache::forget($key);
+
             return [
                 'ok' => false,
                 'message' => 'Batas percobaan verifikasi OTP terlampaui. Silakan minta kode OTP baru.',
@@ -109,12 +118,14 @@ class WhatsAppOtpService
 
         if (Hash::check(trim($code), (string) ($entry['hash'] ?? ''))) {
             Cache::forget($key);
+
             return ['ok' => true];
         }
 
         $tries++;
         if ($tries >= self::MAX_VERIFY_TRIES) {
             Cache::forget($key);
+
             return [
                 'ok' => false,
                 'message' => 'Kode OTP salah dan batas 5 kali percobaan telah tercapai. Silakan minta kode OTP baru.',
@@ -130,7 +141,7 @@ class WhatsAppOtpService
 
         return [
             'ok' => false,
-            'message' => 'Kode OTP tidak sesuai. Sisa percobaan: ' . (self::MAX_VERIFY_TRIES - $tries) . '.',
+            'message' => 'Kode OTP tidak sesuai. Sisa percobaan: '.(self::MAX_VERIFY_TRIES - $tries).'.',
         ];
     }
 }

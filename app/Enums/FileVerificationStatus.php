@@ -2,6 +2,9 @@
 
 namespace App\Enums;
 
+/**
+ * Daftar status verifikasi berkas pendaftaran (KTM dan karya desain) oleh Admin.
+ */
 enum FileVerificationStatus: string
 {
     case Menunggu = 'menunggu';

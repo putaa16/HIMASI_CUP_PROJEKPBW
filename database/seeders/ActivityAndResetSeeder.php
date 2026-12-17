@@ -105,7 +105,7 @@ class ActivityAndResetSeeder extends Seeder
 
         foreach ($resetSamples as $sample) {
             $user = User::where('username', $sample['username'])->first();
-            if (!$user) {
+            if (! $user) {
                 continue;
             }
 

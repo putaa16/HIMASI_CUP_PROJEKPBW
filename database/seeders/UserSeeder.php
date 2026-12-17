@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserRole;
 use App\Models\User;
 use App\Support\Phone;
 use Illuminate\Database\Seeder;
@@ -10,10 +11,10 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        // Super Admin dari .env
-        $pass = config('himasi.admin_password');
+        // Super Admin utama dari .env
+        $password = config('himasi.admin_password');
         $phone = Phone::normalize(config('himasi.admin_phone'));
-        if (!$pass || !$phone) {
+        if (! $password || ! $phone) {
             throw new \RuntimeException('Isi ADMIN_PASSWORD dan ADMIN_PHONE di .env');
         }
 
@@ -21,30 +22,30 @@ class UserSeeder extends Seeder
         $superAdmin->fill([
             'name' => 'Super Admin',
             'phone' => $phone,
-            'password' => $pass,
+            'password' => $password,
         ]);
-        $superAdmin->role = 'super_admin';
+        $superAdmin->role = UserRole::SuperAdmin->value;
         $superAdmin->save();
 
-        // Akun pengelola (ketua, bendahara, admin)
+        // Akun pengelola (Ketua Pelaksana, Bendahara, Admin)
         $staff = [
-            ['Raka Pratama', '081290001001', 'ketua_himasi', 'Ketua1234', 'ketua'],
-            ['Nadya Kusuma', '081290001002', 'bendahara_himasi', 'Bendahara123', 'bendahara'],
-            ['Dimas Saputra', '081290001003', 'admin_lomba', 'AdminLomba123', 'admin'],
+            ['Raka Pratama', '081290001001', 'ketua_himasi', 'Ketua1234', UserRole::Ketua->value],
+            ['Nadya Kusuma', '081290001002', 'bendahara_himasi', 'Bendahara123', UserRole::Bendahara->value],
+            ['Dimas Saputra', '081290001003', 'admin_lomba', 'AdminLomba123', UserRole::Admin->value],
         ];
 
-        foreach ($staff as [$name, $rawPhone, $username, $password, $role]) {
+        foreach ($staff as [$name, $rawPhone, $username, $staffPassword, $role]) {
             $user = User::firstOrNew(['username' => $username]);
             $user->fill([
                 'name' => $name,
                 'phone' => Phone::normalize($rawPhone),
-                'password' => $password,
+                'password' => $staffPassword,
             ]);
             $user->role = $role;
             $user->save();
         }
 
-        // Akun peserta
+        // Akun peserta contoh
         $participants = [
             ['Budi Santoso', '081310002001', 'budi_santoso'],
             ['Siti Aisyah', '081310002002', 'siti_aisyah'],
@@ -67,7 +68,7 @@ class UserSeeder extends Seeder
                 'phone' => Phone::normalize($rawPhone),
                 'password' => 'Peserta123',
             ]);
-            $user->role = 'peserta';
+            $user->role = UserRole::Peserta->value;
             $user->save();
         }
     }

@@ -2,6 +2,9 @@
 
 namespace App\Enums;
 
+/**
+ * Daftar peran pengguna resmi pada sistem HIMASI-Cup beserta rute dashboard bawaannya.
+ */
 enum UserRole: string
 {
     case Peserta = 'peserta';
@@ -45,6 +48,7 @@ enum UserRole: string
         foreach (self::cases() as $role) {
             $result[$role->value] = $role->label();
         }
+
         return $result;
     }
 }

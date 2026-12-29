@@ -55,7 +55,9 @@
 
     <div class="field">
       <label for="lomba-fee">Biaya Pendaftaran (Rp)</label>
-      <input id="lomba-fee" type="number" name="fee" value="{{ old('fee', $lomba?->fee ?? 0) }}" min="0" required>
+      <input id="lomba-fee" type="text" inputmode="numeric" value="{{ old('fee', $lomba?->fee ?? 0) }}" aria-describedby="lomba-fee-hint" required>
+      <input id="lomba-fee-value" type="hidden" name="fee" value="{{ old('fee', $lomba?->fee ?? 0) }}">
+      <p id="lomba-fee-hint" class="field-hint">Pemisah ribuan akan ditambahkan otomatis.</p>
       @error('fee')<p class="salah">{{ $message }}</p>@enderror
     </div>
 
@@ -133,4 +135,41 @@
     </div>
   </form>
 </div>
+@endsection
+@section('scripts')
+<script>
+  (() => {
+    const feeInput = document.getElementById('lomba-fee');
+    const feeValue = document.getElementById('lomba-fee-value');
+
+    if (!feeInput || !feeValue) {
+      return;
+    }
+
+    const formatFee = () => {
+      const cursor = feeInput.selectionStart ?? feeInput.value.length;
+      const digitsBeforeCursor = feeInput.value.slice(0, cursor).replace(/\D/g, '').length;
+      const digits = feeInput.value.replace(/\D/g, '');
+      const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+      feeInput.value = formatted;
+      feeValue.value = digits;
+
+      if (document.activeElement === feeInput) {
+        let position = 0;
+        let digitCount = 0;
+        while (position < formatted.length && digitCount < digitsBeforeCursor) {
+          if (/\d/.test(formatted[position])) {
+            digitCount++;
+          }
+          position++;
+        }
+        feeInput.setSelectionRange(position, position);
+      }
+    };
+
+    feeInput.addEventListener('input', formatFee);
+    formatFee();
+  })();
+</script>
 @endsection

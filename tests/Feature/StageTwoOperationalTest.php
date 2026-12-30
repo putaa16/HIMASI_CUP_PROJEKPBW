@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\SendWhatsAppOtpJob;
-use App\Models\{Competition, Payment, Registration, User};
+use App\Models\{Competition, Payment, Registration, Setting, User};
 use App\Services\{OtpThrottleService, Whatsapp, WhatsAppOtpService};
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -94,6 +94,7 @@ class StageTwoOperationalTest extends TestCase
     public function test_admin_can_edit_competition_with_description_wa_link_and_schedule(): void
     {
         $admin = $this->makeUser('admin');
+        $superAdmin = $this->makeUser('super_admin');
         $comp = Competition::create([
             'name' => 'Lomba Uji Tahap 2',
             'slug' => 'lomba-uji-' . Str::lower(Str::random(6)),
@@ -103,21 +104,15 @@ class StageTwoOperationalTest extends TestCase
             'active' => true,
         ]);
 
-        // Validasi tanggal tutup < tanggal buka harus ditolak
-        $this->actingAs($admin)
-            ->put(route('pengelola.lomba.update', $comp), [
-                'name' => $comp->name,
-                'slug' => $comp->slug,
-                'min_members' => 1,
-                'max_members' => 1,
-                'fee' => 25000,
-                'registration_start' => '2026-12-20',
-                'registration_end' => '2026-12-10',
-                'active' => '1',
+        // Validasi batas pendaftaran < tanggal buka pada periode global harus ditolak
+        $this->actingAs($superAdmin)
+            ->put(route('pengelola.kontak.update'), [
+                'registration_open' => '2026-12-20',
+                'deadline' => '2026-12-10',
             ])
-            ->assertSessionHasErrors('registration_end');
+            ->assertSessionHasErrors('deadline');
 
-        // Edit sukses dengan deskripsi, link grup WA, dan jadwal pendaftaran di masa depan
+        // Edit lomba sukses dengan deskripsi & link grup WA; jadwal mengikuti periode global
         $futureStart = now('Asia/Jakarta')->addDays(5)->toDateString();
         $futureEnd = now('Asia/Jakarta')->addDays(15)->toDateString();
         $waLink = 'https://chat.whatsapp.com/PrivateGroupStage2Test';
@@ -133,44 +128,46 @@ class StageTwoOperationalTest extends TestCase
                 'fee' => 35000,
                 'quota' => 20,
                 'whatsapp_group_link' => $waLink,
-                'registration_start' => $futureStart,
-                'registration_end' => $futureEnd,
                 'active' => '1',
             ])
             ->assertRedirect();
+
+        // Atur periode global di masa depan via Kelola Pengaturan
+        $this->actingAs($superAdmin)
+            ->put(route('pengelola.kontak.update'), [
+                'registration_open' => $futureStart,
+                'deadline' => $futureEnd,
+            ])
+            ->assertRedirect(route('pengelola.kontak'));
 
         $comp->refresh();
         $this->assertSame('Lomba Uji Diperbarui', $comp->name);
         $this->assertSame('Deskripsi khusus cabang lomba tahap 2.', $comp->description);
         $this->assertSame($waLink, $comp->whatsapp_group_link);
-        $this->assertSame($futureStart, $comp->registration_start->toDateString());
-        $this->assertSame($futureEnd, $comp->registration_end->toDateString());
+        $this->assertNull($comp->registration_start);
+        $this->assertNull($comp->registration_end);
         $this->assertSame('Pendaftaran belum dibuka.', $comp->alasanTutup());
 
-        // Halaman publik menampilkan deskripsi & jadwal, tetapi TIDAK pernah membocorkan link WA
+        // Halaman publik menampilkan deskripsi & jadwal global, tetapi TIDAK pernah membocorkan link WA
         $this->get(route('lomba.show', $comp))
             ->assertOk()
             ->assertSee('Deskripsi khusus cabang lomba tahap 2.')
             ->assertSee('Pendaftaran belum dibuka.')
             ->assertDontSee($waLink);
 
-        // Uji jadwal tutup di masa lalu (tanpa registration_start)
+        // Uji batas pendaftaran global di masa lalu (tanpa registration_open)
         $pastEnd = now('Asia/Jakarta')->subDay()->toDateString();
-        $this->actingAs($admin)
-            ->put(route('pengelola.lomba.update', $comp), [
-                'name' => $comp->name,
-                'slug' => $comp->slug,
-                'min_members' => 1,
-                'max_members' => 2,
-                'fee' => 35000,
-                'registration_start' => '',
-                'registration_end' => $pastEnd,
-                'active' => '1',
+        $this->actingAs($superAdmin)
+            ->put(route('pengelola.kontak.update'), [
+                'registration_open' => '',
+                'deadline' => $pastEnd,
             ])
-            ->assertRedirect()
+            ->assertRedirect(route('pengelola.kontak'))
             ->assertSessionHasNoErrors();
 
         $this->assertSame('Pendaftaran sudah ditutup.', $comp->fresh()->alasanTutup());
+        Setting::setValue('registration_open', null);
+        Setting::setValue('deadline', now('Asia/Jakarta')->addDays(10)->toDateString());
     }
 
     public function test_peserta_riwayat_shows_badges_and_can_reupload_rejected_files(): void

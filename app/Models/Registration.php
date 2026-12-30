@@ -46,7 +46,7 @@ class Registration extends Model
 
     public function competition(): BelongsTo
     {
-        return $this->belongsTo(Competition::class);
+        return $this->belongsTo(Competition::class)->withTrashed();
     }
 
     public function members(): HasMany
@@ -117,6 +117,11 @@ class Registration extends Model
     public function latestPaymentStatus(): string
     {
         return $this->activePayment()?->status ?? PaymentStatus::Menunggu->value;
+    }
+
+    public function isFileApproved(): bool
+    {
+        return $this->file_status === FileVerificationStatus::Disetujui->value;
     }
 
     public function isFileRejected(): bool

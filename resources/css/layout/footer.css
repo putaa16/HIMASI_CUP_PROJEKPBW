@@ -1,0 +1,44 @@
+/* ==========================================================================
+   Footer (Deep HIMASI Navy Contrast Anchor)
+   ========================================================================== */
+footer {
+  padding: 30px 5vw;
+  border-top: 3px solid var(--brand);
+  background: var(--brand-deep);
+  color: #cbd5e1;
+}
+
+.footer-inner {
+  display: flex;
+  max-width: 1180px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: auto;
+}
+
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.footer-brand img {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 2px;
+  object-fit: contain;
+}
+
+.footer-brand strong {
+  color: #ffffff;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.footer-meta {
+  font-size: 13.5px;
+  color: #94a3b8;
+}

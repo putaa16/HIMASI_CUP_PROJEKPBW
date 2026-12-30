@@ -10,6 +10,7 @@ class ValidationMessages
     public const AUTH = [
         'required' => 'Kolom ini wajib diisi.',
         'max' => 'Jumlah karakter melebihi batas maksimal yang diperbolehkan.',
+        'name.min' => 'Nama lengkap harus terdiri dari minimal 2 karakter.',
         'username.unique' => 'Username ini sudah digunakan. Silakan pilih username lain.',
         'username.regex' => 'Username harus terdiri dari 4–30 karakter berupa huruf, angka, atau garis bawah (_).',
         'phone.required' => 'Masukkan nomor WhatsApp yang valid (contoh: 081234567890).',

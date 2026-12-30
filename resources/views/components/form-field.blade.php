@@ -8,7 +8,9 @@
     'hint' => null,
     'inputId' => null,
 ])
-@php($resolvedId = $inputId ?: $name)
+@php
+  $resolvedId = $inputId ?: $name;
+@endphp
 
 <label for="{{ $resolvedId }}">{{ $label }}</label>
 @if($type === 'password')

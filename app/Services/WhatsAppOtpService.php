@@ -18,6 +18,8 @@ class WhatsAppOtpService
 
     public const PURPOSE_CHANGE = 'password_change_otp';
 
+    public const PURPOSE_REGISTER = 'register_otp';
+
     public const TTL_SECONDS = 300;
 
     public const MAX_VERIFY_TRIES = 5;
@@ -37,6 +39,11 @@ class WhatsAppOtpService
     public function cacheKey(string $purpose, int $userId): string
     {
         return "{$purpose}:{$userId}";
+    }
+
+    public function registrationCacheKey(string $phone, string $sessionHash): string
+    {
+        return self::PURPOSE_REGISTER.":{$sessionHash}:{$phone}";
     }
 
     /**
@@ -90,11 +97,77 @@ class WhatsAppOtpService
     }
 
     /**
+     * Hasilkan OTP 6 digit untuk registrasi akun baru, terikat ke nomor WhatsApp & sesi browser.
+     */
+    public function issueForRegistration(string $rawPhone, string $sessionHash, string $ip): array
+    {
+        $phone = $this->normalizePhone($rawPhone);
+        if (! $phone) {
+            return [
+                'ok' => false,
+                'status' => 422,
+                'message' => 'Masukkan nomor WhatsApp yang valid (contoh: 081234567890).',
+            ];
+        }
+
+        if ($limit = $this->throttle->checkSend($phone, null, $ip)) {
+            return [
+                'ok' => false,
+                'status' => 429,
+                'message' => $limit['message'],
+                'retry_after' => $limit['retry_after'],
+                'reason' => $limit['reason'],
+            ];
+        }
+
+        $code = Otp::make();
+        $expiresAt = now()->timestamp + self::TTL_SECONDS;
+
+        Cache::put($this->registrationCacheKey($phone, $sessionHash), [
+            'hash' => Hash::make($code),
+            'expires_at' => $expiresAt,
+            'tries' => 0,
+        ], self::TTL_SECONDS);
+
+        $this->throttle->hit($phone, null, $ip);
+
+        $message = "HIMASI-Cup: Kode OTP untuk pendaftaran akun Anda adalah *{$code}*. Berlaku 5 menit. Jangan bagikan kode ini kepada siapa pun.";
+
+        SendWhatsAppOtpJob::dispatch($phone, $message);
+
+        return [
+            'ok' => true,
+            'status' => 200,
+            'retry_after' => OtpThrottleService::COOLDOWN_SECONDS,
+        ];
+    }
+
+    /**
      * Verifikasi OTP sekali pakai (maks. 5 percobaan, tanpa perpanjangan TTL).
      */
     public function verify(int $userId, string $purpose, string $code): array
     {
-        $key = $this->cacheKey($purpose, $userId);
+        return $this->verifyByKey($this->cacheKey($purpose, $userId), $code);
+    }
+
+    /**
+     * Verifikasi OTP registrasi akun baru yang terikat pada nomor WhatsApp dan sesi browser.
+     */
+    public function verifyForRegistration(string $rawPhone, string $sessionHash, string $code): array
+    {
+        $phone = $this->normalizePhone($rawPhone);
+        if (! $phone) {
+            return [
+                'ok' => false,
+                'message' => 'Nomor WhatsApp tidak valid.',
+            ];
+        }
+
+        return $this->verifyByKey($this->registrationCacheKey($phone, $sessionHash), $code);
+    }
+
+    private function verifyByKey(string $key, string $code): array
+    {
         $entry = Cache::get($key);
 
         if (! is_array($entry) || now()->timestamp > (int) ($entry['expires_at'] ?? 0)) {

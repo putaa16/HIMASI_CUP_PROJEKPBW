@@ -15,10 +15,11 @@ class PublicController extends Controller
     public function home(): View
     {
         $lomba = Competition::where('active', true)->orderBy('name')->get();
-        $settings = Setting::getMany(['event_date', 'deadline']);
+        $settings = Setting::getMany(['registration_open', 'event_date', 'deadline']);
 
         return view('public.home', [
             'lomba' => $lomba,
+            'registrationOpen' => $settings['registration_open'],
             'eventDate' => $settings['event_date'],
             'deadline' => $settings['deadline'],
         ]);
@@ -34,10 +35,12 @@ class PublicController extends Controller
     public function show(Competition $lomba): View
     {
         abort_unless($lomba->active, 404);
+        $schedule = Setting::getMany(['registration_open', 'deadline']);
 
         return view('public.lomba.show', [
             'lomba' => $lomba,
-            'globalDeadline' => Setting::getValue('deadline'),
+            'globalOpen' => $schedule['registration_open'],
+            'globalDeadline' => $schedule['deadline'],
         ]);
     }
 

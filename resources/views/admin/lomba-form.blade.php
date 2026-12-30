@@ -1,5 +1,16 @@
 @extends('layouts.app')
-@php($isEdit = $lomba !== null)
+@php
+  $isEdit = $lomba !== null;
+  $globalOpenLabel = filled($globalSchedule['registration_open'] ?? null)
+    ? \Illuminate\Support\Carbon::parse($globalSchedule['registration_open'])->format('d/m/Y')
+    : 'Langsung dibuka';
+  $globalDeadlineLabel = filled($globalSchedule['deadline'] ?? null)
+    ? \Illuminate\Support\Carbon::parse($globalSchedule['deadline'])->format('d/m/Y')
+    : 'Belum diatur';
+  $globalEventLabel = filled($globalSchedule['event_date'] ?? null)
+    ? \Illuminate\Support\Carbon::parse($globalSchedule['event_date'])->format('d/m/Y')
+    : 'Belum diatur';
+@endphp
 @section('title', $isEdit ? 'Edit Lomba — '.$lomba->name : 'Tambah Lomba')
 @section('admin', '1')
 @section('isi')
@@ -7,7 +18,7 @@
   <div>
     <h1>{{ $isEdit ? 'Edit Cabang Lomba' : 'Tambah Cabang Lomba' }}</h1>
     <p class="admin-page-sub">
-      {{ $isEdit ? 'Perbarui detail, kuota, jadwal, atau ketentuan cabang '.$lomba->name.'.' : 'Lengkapi informasi cabang perlombaan baru untuk ditampilkan pada portal publik.' }}
+      {{ $isEdit ? 'Perbarui detail, kuota, biaya, atau ketentuan cabang '.$lomba->name.'. Jadwal pendaftaran otomatis mengikuti periode global.' : 'Lengkapi informasi cabang perlombaan baru. Jadwal pendaftaran otomatis mengikuti periode global yang diatur Super Admin.' }}
     </p>
   </div>
   <a href="{{ route('pengelola.lomba') }}" class="btn-outline">← Kembali ke Daftar Lomba</a>
@@ -79,16 +90,25 @@
       @error('max_members')<p class="salah">{{ $message }}</p>@enderror
     </div>
 
-    <div class="field">
-      <label for="lomba-start">Tanggal Buka Pendaftaran</label>
-      <input id="lomba-start" type="date" name="registration_start" value="{{ old('registration_start', $lomba?->registration_start?->format('Y-m-d')) }}">
-      @error('registration_start')<p class="salah">{{ $message }}</p>@enderror
-    </div>
-
-    <div class="field">
-      <label for="lomba-end">Tanggal Tutup Pendaftaran</label>
-      <input id="lomba-end" type="date" name="registration_end" value="{{ old('registration_end', $lomba?->registration_end?->format('Y-m-d')) }}">
-      @error('registration_end')<p class="salah">{{ $message }}</p>@enderror
+    <div class="field full">
+      <label>Jadwal Pendaftaran (Mengikuti Periode Global)</label>
+      <div class="otp-box" style="margin:0">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+          <div style="font-size:13.5px;line-height:1.6;color:var(--ink)">
+            <strong>Buka:</strong> {{ $globalOpenLabel }}
+            &nbsp;•&nbsp;
+            <strong>Batas Pendaftaran:</strong> {{ $globalDeadlineLabel }}
+            &nbsp;•&nbsp;
+            <strong>Tanggal Acara:</strong> {{ $globalEventLabel }}
+          </div>
+          @if(auth()->user()?->hasRole('super_admin'))
+            <a href="{{ route('pengelola.kontak') }}" style="font-size:13px;font-weight:700;color:var(--brand);white-space:nowrap">Ubah di Kelola Pengaturan →</a>
+          @endif
+        </div>
+        <p class="field-hint" style="margin:6px 0 0">
+          Jadwal seluruh cabang lomba dikelola terpusat oleh Super Admin agar tetap seragam dengan periode acara global.
+        </p>
+      </div>
     </div>
 
     <div class="field full">

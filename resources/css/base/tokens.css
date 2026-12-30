@@ -1,0 +1,133 @@
+/* ==========================================================================
+   HIMASI-Cup Modern Brand System
+   Inspired by HIMASI Logo: Cobalt Blue, Orbit Crimson Red, Crisp White & Ink
+   ========================================================================== */
+:root {
+  color-scheme: light;
+
+  /* Core Canvas & Surfaces */
+  --ground: #f5f7fb;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-subtle: #edf2fa;
+
+  /* Typography Ink */
+  --ink: #0f172a;
+  --ink-secondary: #334155;
+  --muted: #5b687c;
+
+  /* Structural Borders */
+  --line: #dde5f1;
+  --line-strong: #c4d0e3;
+
+  /* HIMASI Brand Palette */
+  --brand: #2b56b5;
+  --brand-hover: #1f4498;
+  --brand-deep: #0f1e3d;
+  --brand-deep-2: #172a52;
+  --brand-soft: #ebf1fc;
+  --brand-border: #c5d7f7;
+
+  /* HIMASI Orbital Accent */
+  --accent: #e63936;
+  --accent-hover: #cc2825;
+  --accent-soft: #fef2f2;
+  --accent-border: #fecaca;
+
+  /* Semantic & Legacy Token Aliases (keeps all existing views consistent) */
+  --navy: #ebf1fc;
+  --navy-light: #c5d7f7;
+  --signal: #2b56b5;
+  --signal-ink: #ffffff;
+  --live: #e63936;
+
+  --success: #0e8358;
+  --success-bg: #ecfdf5;
+  --success-border: #a7f3d0;
+
+  --warning: #b45309;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+
+  --danger: #c81e1e;
+  --danger-bg: #fef2f2;
+  --danger-border: #fecaca;
+
+  /* Geometry & Elevation */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 10px -2px rgba(15, 30, 61, 0.06), 0 1px 3px rgba(15, 30, 61, 0.04);
+  --shadow-md: 0 14px 32px -10px rgba(15, 30, 61, 0.12), 0 4px 12px -4px rgba(15, 30, 61, 0.05);
+  --shadow-brand: 0 10px 24px -8px rgba(43, 86, 181, 0.42);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ground);
+    color: var(--ink);
+    font: 400 15.5px/1.6 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  p {
+    margin: 0.7em 0;
+  }
+
+  ul,
+  ol {
+    list-style: revert;
+    padding-left: 1.25rem;
+  }
+
+  a {
+    color: inherit;
+    transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+  }
+
+  a:hover {
+    color: var(--brand);
+  }
+
+  :focus-visible {
+    outline: 2.5px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button {
+    color: inherit;
+  }
+}
+
+/* Subtle entrance keyframe */
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

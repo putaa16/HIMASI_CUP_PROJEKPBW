@@ -1,0 +1,41 @@
+/* ==========================================================================
+   Dynamic Repeater List (Kelola Kontak & FAQ)
+   ========================================================================== */
+.repeater-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.repeater-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: end;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ground);
+}
+
+.repeater-item.is-faq {
+  align-items: start;
+}
+
+.repeater-item-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.repeater-faq-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.repeater-remove {
+  min-height: 44px;
+  padding: 8px 14px;
+  white-space: nowrap;
+}

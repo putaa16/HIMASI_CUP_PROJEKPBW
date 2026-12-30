@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\{FileVerificationStatus, PaymentStatus, UserRole};
-use App\Models\{ActivityLog, Competition, Member, PasswordResetRequest, Payment, Registration, User};
+use App\Models\{ActivityLog, Competition, Member, PasswordResetRequest, Payment, Registration, Setting, User};
 use App\Services\{OtpThrottleService, WhatsAppOtpService};
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\UploadedFile;
@@ -18,6 +18,8 @@ class StageThreeArchitectureAndAuditTest extends TestCase
     public function test_registration_enforces_quota_and_prevents_duplicate_and_logs_activity(): void
     {
         Storage::fake('local');
+        Setting::setValue('registration_open', null);
+        Setting::setValue('deadline', now('Asia/Jakarta')->addDays(10)->toDateString());
 
         $comp = Competition::create([
             'name' => 'Lomba Kuota Ketat',
@@ -262,15 +264,61 @@ class StageThreeArchitectureAndAuditTest extends TestCase
             ->assertSee('Siti Ketua Filter')
             ->assertDontSee('Budi Lainnya');
 
+        // Filter cepat Peserta Sah (Disetujui & Lunas) serta filter status berkas/bayar
+        $this->actingAs($ketua)
+            ->get(route('dashboard.ketua', ['sah' => 1]))
+            ->assertOk()
+            ->assertSee('Siti Ketua Filter')
+            ->assertDontSee('Budi Lainnya');
+
+        $this->actingAs($ketua)
+            ->get(route('dashboard.ketua', ['berkas' => FileVerificationStatus::Menunggu->value, 'bayar' => PaymentStatus::Menunggu->value]))
+            ->assertOk()
+            ->assertSee('Budi Lainnya')
+            ->assertDontSee('Siti Ketua Filter');
+
         // Ketua tetap read-only: dilarang mengubah lomba atau memverifikasi berkas
         $this->actingAs($ketua)
             ->post(route('pengelola.verifikasi', $reg1), ['file_status' => 'disetujui'])
             ->assertForbidden();
+
+        // Ketua dapat mengekspor laporan pelaksanaan ke Excel (.xls) khusus Peserta Sah
+        $xlsResponse = $this->actingAs($ketua)
+            ->get(route('dashboard.ketua.export', ['format' => 'xls', 'sah' => 1]));
+        $xlsResponse->assertOk();
+        $this->assertStringContainsString('application/vnd.ms-excel', (string) $xlsResponse->headers->get('Content-Type'));
+        $xlsContent = $xlsResponse->streamedContent();
+        $this->assertStringContainsString('Ringkasan &amp; Rekap', $xlsContent);
+        $this->assertStringContainsString('Daftar Peserta', $xlsContent);
+        $this->assertStringContainsString('Hanya Peserta Sah', $xlsContent);
+        $this->assertStringContainsString('Siti Ketua Filter', $xlsContent);
+        $this->assertStringNotContainsString('Budi Lainnya', $xlsContent);
+
+        // Ketua dapat membuka tampilan laporan PDF siap cetak khusus Peserta Sah
+        $this->actingAs($ketua)
+            ->get(route('dashboard.ketua.export', ['format' => 'pdf', 'sah' => 1]))
+            ->assertOk()
+            ->assertSee('Laporan Pelaksanaan HIMASI-Cup')
+            ->assertSee('Hanya Peserta Sah')
+            ->assertSee('Siti Ketua Filter')
+            ->assertDontSee('Budi Lainnya');
+
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $ketua->id,
+            'action' => 'Mengekspor laporan pelaksanaan',
+        ]);
+
+        // Role lain (Peserta, Admin, Bendahara) dilarang mengakses ekspor Ketua Pelaksana
+        $this->actingAs($peserta1)->get(route('dashboard.ketua.export'))->assertForbidden();
+        $this->actingAs($this->makeUser(UserRole::Admin->value))->get(route('dashboard.ketua.export'))->assertForbidden();
+        $this->actingAs($this->makeUser(UserRole::Bendahara->value))->get(route('dashboard.ketua.export'))->assertForbidden();
     }
 
     public function test_private_file_access_authorization_for_all_roles(): void
     {
         Storage::fake('local');
+        Setting::setValue('registration_open', null);
+        Setting::setValue('deadline', now('Asia/Jakarta')->addDays(10)->toDateString());
 
         $owner = $this->makeUser(UserRole::Peserta->value);
         $otherPeserta = $this->makeUser(UserRole::Peserta->value);

@@ -1,0 +1,307 @@
+/* ==========================================================================
+   Responsive Breakpoints
+   ========================================================================== */
+@media (max-width: 960px) {
+  .cards-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .topbar-divider,
+  .topbar-page-crumb {
+    display: none;
+  }
+
+  .flow-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-intro-inner {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    min-height: 64px;
+    padding: 0 16px;
+  }
+
+  .brand-name {
+    font-size: 17px;
+  }
+
+  .brand-sub {
+    display: none;
+  }
+
+  .brandmark {
+    width: 36px;
+    height: 36px;
+  }
+
+  .navlinks {
+    gap: 8px;
+  }
+
+  .navlinks > a:not(.btn),
+  .navlinks > .profile {
+    display: none;
+  }
+
+  .mobile-nav,
+  .mobile-admin-nav {
+    display: block;
+  }
+
+  .sidebar-toggle-btn,
+  .role-chip,
+  .profile-name {
+    display: none;
+  }
+
+  .admin-layout,
+  .admin-layout.is-sidebar-hidden {
+    display: block;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .admin-main {
+    padding: 22px 16px 40px;
+  }
+
+  .content {
+    padding: 28px 16px 52px;
+  }
+
+  .home-intro {
+    padding: 40px 18px 36px;
+  }
+
+  .cards,
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .detail-grid,
+  .contact-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .summary-card {
+    position: static;
+  }
+
+  .competition-row {
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .competition-icon {
+    width: 46px;
+    height: 46px;
+    font-size: 16px;
+  }
+
+  .competition-row .fee {
+    grid-column: 2;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .competition-row > a {
+    grid-column: 2;
+    width: 100%;
+  }
+
+  .form-grid,
+  .repeater-item-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .repeater-item {
+    grid-template-columns: 1fr;
+  }
+
+  .repeater-remove {
+    width: 100%;
+  }
+
+  .field.full {
+    grid-column: auto;
+  }
+
+  .filterbar input,
+  .filterbar select {
+    flex: 1;
+    min-width: 130px;
+  }
+
+  .table-wrap {
+    max-width: calc(100vw - 32px);
+  }
+
+  th,
+  td {
+    padding: 10px 10px;
+    font-size: 13.5px;
+  }
+
+  .bill {
+    padding: 20px;
+  }
+
+  .bill-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .bill-total {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .toast-container {
+    top: 74px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
+
+  .panel-head-row {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .pwd-checklist {
+    grid-template-columns: 1fr;
+  }
+
+  .confirm-modal-actions {
+    flex-direction: column-reverse;
+  }
+
+  .confirm-modal-actions button {
+    width: 100%;
+  }
+
+  .admin-page-head {
+    align-items: flex-start;
+  }
+
+  .admin-page-head > .btn,
+  .admin-page-head > .btn-outline {
+    width: 100%;
+  }
+
+  .app-modal-header,
+  .app-modal-body {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .app-modal-footer,
+  .form-footer-actions {
+    flex-direction: column-reverse;
+  }
+
+  .app-modal-footer button,
+  .form-footer-actions a,
+  .form-footer-actions button {
+    width: 100%;
+  }
+
+  .group-tabs {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .group-tab {
+    justify-content: space-between;
+  }
+  .home-intro {
+    padding: 32px 16px 28px;
+  }
+
+  .home-intro h1 {
+    font-size: 36px;
+  }
+
+  .home-intro-copy {
+    font-size: 15.5px;
+  }
+
+  .flow-strip {
+    grid-template-columns: 1fr;
+    margin-top: 24px;
+  }
+
+  .cards,
+  .cards-4,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-page-actions {
+    width: 100%;
+  }
+
+  .admin-page-actions > a,
+  .admin-page-actions > button {
+    flex: 1 1 auto;
+  }
+
+  .panel {
+    padding: 18px;
+  }
+
+  .auth-panel {
+    padding: 26px 20px;
+  }
+
+  .page-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .page-head .btn,
+  .page-head .btn-outline {
+    width: 100%;
+  }
+
+  .btn,
+  .btn-outline,
+  .btn-danger {
+    min-height: 46px;
+  }
+
+  .bill-total strong {
+    font-size: 24px;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

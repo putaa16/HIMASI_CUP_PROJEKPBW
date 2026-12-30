@@ -24,7 +24,7 @@ class VerificationController extends Controller
         $query = Registration::with('competition', 'user', 'members', 'payment', 'paidPayment', 'verifier');
 
         if ($request->filled('q')) {
-            $term = trim((string) $request->query('q'));
+            $term = addcslashes(trim((string) $request->query('q')), '%_\\');
             $query->where(function ($subQuery) use ($term): void {
                 $subQuery->where('registration_code', 'like', '%'.$term.'%')
                     ->orWhere('team_name', 'like', '%'.$term.'%')

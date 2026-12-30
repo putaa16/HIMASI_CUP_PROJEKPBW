@@ -27,7 +27,7 @@ class RegisterRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'min:2', 'max:100'],
             'phone' => ['required', 'unique:users'],
             'username' => ['required', 'regex:/^[A-Za-z0-9_]{4,30}$/', 'unique:users'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],

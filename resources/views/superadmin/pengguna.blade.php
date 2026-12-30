@@ -109,7 +109,7 @@
             type="tel"
             value="{{ $reopenAdd ? old('phone') : '' }}"
             autocomplete="tel"
-            pattern="(\+?62|0)[0-9\s\-]{8,15}"
+            pattern="(\+?62|0)8[0-9\s\-]{7,14}"
             data-validity-msg="Masukkan nomor WhatsApp yang valid (contoh: 081234567890)."
             placeholder="Contoh: 081234567890"
             required
@@ -235,7 +235,7 @@
             name="phone"
             type="tel"
             value="{{ $reopenEdit ? old('phone') : '' }}"
-            pattern="(\+?62|0)[0-9\s\-]{8,15}"
+            pattern="(\+?62|0)8[0-9\s\-]{7,14}"
             data-validity-msg="Masukkan nomor WhatsApp yang valid."
             autocomplete="tel"
             required

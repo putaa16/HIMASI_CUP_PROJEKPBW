@@ -17,7 +17,9 @@
     @include('layouts.partials.admin-topbar')
     <div class="admin-layout">
       @include('layouts.partials.admin-sidebar')
-      <main class="admin-main">@yield('isi')</main>
+      <main class="admin-main">
+        <div class="admin-container">@yield('isi')</div>
+      </main>
     </div>
   @else
     @include('layouts.partials.public-navbar')

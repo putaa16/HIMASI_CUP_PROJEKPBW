@@ -1,0 +1,388 @@
+/* ==========================================================================
+   Tables & Status Badges
+   ========================================================================== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+}
+
+th {
+  background: var(--ground);
+  color: var(--muted);
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+th,
+td {
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+thead th {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+tbody tr {
+  transition: background-color 0.12s ease;
+}
+
+tbody tr:hover {
+  background: #f8fafd;
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+tfoot th {
+  border-top: 2px solid var(--line);
+  border-bottom: 0;
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  font-size: 13px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.table-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.table-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Column alignment & structured cell utilities */
+.col-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.col-nowrap {
+  white-space: nowrap;
+}
+
+.col-status {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.col-actions {
+  text-align: right;
+  white-space: nowrap;
+  width: 1%;
+}
+
+.col-actions .table-actions {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+
+.col-top {
+  vertical-align: top;
+}
+
+.cell-title {
+  display: block;
+  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.cell-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.cell-mono {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cell-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.cell-note.is-success {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.cell-note.is-danger {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.cell-badge-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.table-btn {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.role-pill-inline {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--ground);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Admin Pendaftar — Anggota & Berkas (fokus lihat berkas) */
+.pendaftar-files-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 245px;
+}
+
+.pendaftar-files-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pendaftar-files-extra {
+  margin-top: 6px;
+}
+
+.pendaftar-files-more-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px dashed var(--brand-border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--brand);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.pendaftar-files-more-btn::-webkit-details-marker {
+  display: none;
+}
+
+.pendaftar-files-more-btn:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+}
+
+.pendaftar-files-more-btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
+
+.pendaftar-files-more .more-label-open {
+  display: none;
+}
+
+.pendaftar-files-more[open] .more-label-closed {
+  display: none;
+}
+
+.pendaftar-files-more[open] .more-label-open {
+  display: inline;
+}
+
+.pendaftar-files-more[open] .pendaftar-files-more-btn svg {
+  transform: rotate(180deg);
+}
+
+.pendaftar-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--ground);
+}
+
+.pendaftar-file-name {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 175px;
+}
+
+.pendaftar-file-name strong {
+  color: var(--ink);
+}
+
+.pendaftar-file-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-pill);
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pendaftar-file-chip:hover {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.pendaftar-file-chip svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.pendaftar-verify-col {
+  width: 245px;
+  min-width: 235px;
+}
+
+.admin-pagination {
+  margin-top: 16px;
+}
+
+.admin-pagination nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.admin-pagination nav a,
+.admin-pagination nav span[aria-current="page"] > span,
+.admin-pagination nav span[aria-disabled="true"] > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.admin-pagination nav a:hover {
+  border-color: var(--brand-border);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.admin-pagination nav span[aria-current="page"] > span {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+.status-menunggu {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.status-lunas,
+.status-disetujui,
+.status-aktif {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.status-gagal,
+.status-ditolak,
+.status-kedaluwarsa,
+.status-nonaktif {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+}

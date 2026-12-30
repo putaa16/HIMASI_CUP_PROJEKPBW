@@ -2,10 +2,22 @@
 @section('title', 'Kelola Lomba')
 @section('admin', '1')
 @section('isi')
+@php
+  $view = $view ?? 'active';
+  $activeCount = $activeCount ?? $lomba->total();
+  $archivedCount = $archivedCount ?? 0;
+  $gOpen = filled($globalSchedule['registration_open'] ?? null)
+    ? \Illuminate\Support\Carbon::parse($globalSchedule['registration_open'])->format('d/m/Y')
+    : null;
+  $gDeadline = filled($globalSchedule['deadline'] ?? null)
+    ? \Illuminate\Support\Carbon::parse($globalSchedule['deadline'])->format('d/m/Y')
+    : null;
+@endphp
+
 <div class="admin-page-head">
   <div>
     <h1>Kelola Perlombaan</h1>
-    <p class="admin-page-sub">Atur kategori lomba, biaya, kuota, jadwal pendaftaran, dan tautan grup WhatsApp.</p>
+    <p class="admin-page-sub">Atur kategori lomba, biaya, kuota, dan tautan grup WhatsApp. Seluruh jadwal pendaftaran mengikuti periode global.</p>
   </div>
   <a href="{{ route('pengelola.lomba.create') }}" class="btn">
     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -18,84 +30,133 @@
 
 <x-alert />
 
+@if($archivedCount > 0 || $view === 'archived')
+  <div class="group-tabs" role="tablist" aria-label="Status daftar lomba">
+    <a href="{{ route('pengelola.lomba') }}" class="group-tab {{ $view === 'active' ? 'active' : '' }}">
+      Daftar Lomba
+      <span class="group-badge">{{ $activeCount }}</span>
+    </a>
+    <a href="{{ route('pengelola.lomba', ['view' => 'archived']) }}" class="group-tab {{ $view === 'archived' ? 'active' : '' }}">
+      Arsip / Dihapus
+      <span class="group-badge">{{ $archivedCount }}</span>
+    </a>
+  </div>
+@endif
+
 <div class="panel">
+  @if($view === 'archived')
+    <p class="field-hint" style="margin:0 0 14px">
+      Lomba di bawah ini sudah tidak tampil di portal publik maupun daftar aktif, tetapi riwayat pendaftar dan laporan keuangan tetap tersimpan aman.
+    </p>
+  @endif
+
   <x-table-wrapper>
     <thead>
       <tr>
         <th>Cabang Lomba</th>
-        <th>Biaya &amp; Kuota</th>
-        <th>Jadwal Pendaftaran</th>
-        <th>Status</th>
-        <th>Aksi</th>
+        <th class="col-num">Biaya &amp; Kuota</th>
+        <th class="col-nowrap">Jadwal Pendaftaran</th>
+        <th class="col-status">Status</th>
+        <th class="col-actions">Aksi</th>
       </tr>
     </thead>
     <tbody>
       @forelse($lomba as $item)
+        @php
+          $regCount = (int) ($item->registrations_count ?? 0);
+        @endphp
         <tr>
           <td>
-            <strong>{{ $item->name }}</strong>
-            <br><small style="color:var(--muted)">/{{ $item->slug }} • {{ $item->min_members }}–{{ $item->max_members }} orang{{ $item->needs_artwork ? ' • Wajib karya' : '' }}</small>
+            <span class="cell-title">{{ $item->name }}</span>
+            <span class="cell-sub">/{{ $item->slug }} • {{ $item->min_members }}–{{ $item->max_members }} orang{{ $item->needs_artwork ? ' • Wajib karya' : '' }}</span>
             @if($item->description)
-              <br><small style="color:var(--muted)">{{ \Illuminate\Support\Str::limit($item->description, 90) }}</small>
+              <span class="cell-sub">{{ \Illuminate\Support\Str::limit($item->description, 85) }}</span>
             @endif
             @if($item->whatsapp_group_link)
-              <br><small style="color:var(--success)">Link grup WA khusus terpasang</small>
+              <span class="cell-note is-success">Link grup WA khusus terpasang</span>
             @endif
           </td>
-          <td>
-            <strong>Rp{{ number_format($item->fee, 0, ',', '.') }}</strong>
-            <br><small style="color:var(--muted)">Terdaftar: {{ $item->registrations_count ?? 0 }}{{ $item->quota ? ' / '.$item->quota : ' (tanpa batas)' }}</small>
+          <td class="col-num">
+            <span class="cell-title">{{ (int) $item->fee > 0 ? 'Rp'.number_format($item->fee, 0, ',', '.') : 'Gratis' }}</span>
+            <span class="cell-sub">Terdaftar: {{ $regCount }}{{ $item->quota ? ' / '.$item->quota : ' (tanpa batas)' }}</span>
           </td>
-          <td>
-            @if($item->registration_start || $item->registration_end)
-              <small>
-                {{ $item->registration_start ? $item->registration_start->format('d/m/Y') : 'Sekarang' }}
-                –
-                {{ $item->registration_end ? $item->registration_end->format('d/m/Y') : 'Mengikuti global' }}
-              </small>
+          <td class="col-nowrap">
+            @if($gOpen && $gDeadline)
+              <span class="cell-title table-num" style="font-size:13px">{{ $gOpen }} – {{ $gDeadline }}</span>
+            @elseif($gOpen)
+              <span class="cell-title table-num" style="font-size:13px">Mulai {{ $gOpen }}</span>
+            @elseif($gDeadline)
+              <span class="cell-title table-num" style="font-size:13px">s.d. {{ $gDeadline }}</span>
             @else
-              <small style="color:var(--muted)">Mengikuti jadwal global</small>
+              <span class="cell-sub" style="margin-top:0">Belum diatur</span>
+            @endif
+            <span class="cell-sub">Periode global</span>
+          </td>
+          <td class="col-status">
+            @if($view === 'archived')
+              <x-status-badge status="nonaktif" />
+              @if($item->deleted_at)
+                <span class="cell-sub">Arsip {{ $item->deleted_at->format('d/m/Y') }}</span>
+              @endif
+            @else
+              <x-status-badge :status="$item->active ? 'aktif' : 'nonaktif'" />
             @endif
           </td>
-          <td>
-            <x-status-badge :status="$item->active ? 'aktif' : 'nonaktif'" />
-          </td>
-          <td>
+          <td class="col-actions">
             <div class="table-actions">
-              <a href="{{ route('pengelola.lomba.edit', $item) }}" class="btn-outline" style="min-height:36px;padding:6px 12px">Edit</a>
-              <form
-                method="post"
-                action="{{ route('pengelola.lomba.toggle', $item) }}"
-                data-confirm="{{ $item->active ? 'Nonaktifkan pendaftaran untuk lomba '.$item->name.'?' : 'Aktifkan kembali pendaftaran untuk lomba '.$item->name.'?' }}"
-                data-confirm-title="Konfirmasi Status Lomba"
-                data-confirm-label="{{ $item->active ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan' }}"
-                data-confirm-variant="{{ $item->active ? 'danger' : 'primary' }}"
-              >
-                @csrf
-                <button type="submit" class="btn-outline" style="min-height:36px;padding:6px 12px">{{ $item->active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
-              </form>
-              @if(($item->registrations_count ?? 0) === 0)
+              @if($view === 'archived')
+                <form
+                  method="post"
+                  action="{{ route('pengelola.lomba.pulihkan', $item->id) }}"
+                  data-confirm="Pulihkan cabang lomba {{ $item->name }} kembali ke daftar lomba (status Nonaktif)?"
+                  data-confirm-title="Konfirmasi Pulihkan Lomba"
+                  data-confirm-label="Ya, Pulihkan"
+                >
+                  @csrf
+                  <button type="submit" class="btn-outline table-btn">Pulihkan</button>
+                </form>
+              @else
+                <a href="{{ route('pengelola.lomba.edit', $item) }}" class="btn-outline table-btn">Edit</a>
+                <form
+                  method="post"
+                  action="{{ route('pengelola.lomba.toggle', $item) }}"
+                  data-confirm="{{ $item->active ? 'Nonaktifkan pendaftaran untuk lomba '.$item->name.'?' : 'Aktifkan kembali pendaftaran untuk lomba '.$item->name.'?' }}"
+                  data-confirm-title="Konfirmasi Status Lomba"
+                  data-confirm-label="{{ $item->active ? 'Ya, Nonaktifkan' : 'Ya, Aktifkan' }}"
+                  data-confirm-variant="{{ $item->active ? 'danger' : 'primary' }}"
+                >
+                  @csrf
+                  <button type="submit" class="btn-outline table-btn">{{ $item->active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
+                </form>
                 <form
                   method="post"
                   action="{{ route('pengelola.lomba.hapus', $item) }}"
-                  data-confirm="Hapus permanen cabang lomba {{ $item->name }}? Tindakan ini tidak dapat dibatalkan."
-                  data-confirm-title="Konfirmasi Hapus Lomba"
-                  data-confirm-label="Ya, Hapus"
+                  data-confirm="{{ $regCount > 0 ? 'Hapus cabang lomba '.$item->name.' dari daftar aktif? Karena sudah memiliki '.$regCount.' pendaftar, lomba akan dipindahkan ke Arsip agar riwayat peserta dan laporan keuangan tetap aman.' : 'Hapus permanen cabang lomba '.$item->name.'? Tindakan ini tidak dapat dibatalkan.' }}"
+                  data-confirm-title="{{ $regCount > 0 ? 'Konfirmasi Hapus / Arsipkan Lomba' : 'Konfirmasi Hapus Lomba' }}"
+                  data-confirm-label="{{ $regCount > 0 ? 'Ya, Hapus ke Arsip' : 'Ya, Hapus Permanen' }}"
                   data-confirm-variant="danger"
                 >
                   @csrf @method('DELETE')
-                  <button type="submit" class="btn-danger confirm-delete" style="min-height:36px;padding:6px 12px">Hapus</button>
+                  <button type="submit" class="btn-danger confirm-delete table-btn">Hapus</button>
                 </form>
               @endif
             </div>
           </td>
         </tr>
       @empty
-        <tr><td colspan="5">Belum ada lomba. Klik <strong>Tambah Lomba</strong> untuk membuat cabang perlombaan baru.</td></tr>
+        <tr>
+          <td colspan="5" class="table-empty">
+            @if($view === 'archived')
+              Belum ada cabang lomba yang diarsipkan.
+            @else
+              Belum ada lomba. Klik <strong>Tambah Lomba</strong> untuk membuat cabang perlombaan baru.
+            @endif
+          </td>
+        </tr>
       @endforelse
     </tbody>
   </x-table-wrapper>
 
-  <div style="margin-top:14px">{{ $lomba->links() }}</div>
+  <div class="admin-pagination">{{ $lomba->links() }}</div>
 </div>
 @endsection

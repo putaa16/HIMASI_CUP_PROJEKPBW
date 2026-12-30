@@ -20,11 +20,6 @@ class SaveCompetitionRequest extends FormRequest
         /** @var Competition|null $lomba */
         $lomba = $this->route('lomba');
 
-        $endRules = ['nullable', 'date'];
-        if ($this->filled('registration_start')) {
-            $endRules[] = 'after_or_equal:registration_start';
-        }
-
         return [
             'name' => ['required', 'max:100'],
             'slug' => ['required', 'max:100', 'regex:/^[a-z0-9-]+$/', 'unique:competitions,slug,'.($lomba?->id ?? 'NULL')],
@@ -35,8 +30,6 @@ class SaveCompetitionRequest extends FormRequest
             'fee' => ['required', 'integer', 'min:0'],
             'quota' => ['nullable', 'integer', 'min:1'],
             'whatsapp_group_link' => ['nullable', 'url', 'max:255'],
-            'registration_start' => ['nullable', 'date'],
-            'registration_end' => $endRules,
             'needs_artwork' => ['nullable'],
             'active' => ['nullable'],
         ];
@@ -47,7 +40,6 @@ class SaveCompetitionRequest extends FormRequest
         return [
             'slug.regex' => 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung (-).',
             'max_members.gte' => 'Maksimum peserta tidak boleh kurang dari minimum peserta.',
-            'registration_end.after_or_equal' => 'Tanggal tutup pendaftaran harus sama atau setelah tanggal buka.',
             'whatsapp_group_link.url' => 'Tautan grup WhatsApp harus berupa URL yang valid.',
         ];
     }

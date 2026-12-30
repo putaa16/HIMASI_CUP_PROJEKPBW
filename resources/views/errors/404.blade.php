@@ -1,7 +1,9 @@
 @extends('layouts.app')
 @section('title', '404 — Halaman Tidak Ditemukan')
 @section('isi')
-@php($dashboardRoute = auth()->check() ? auth()->user()->dashboardRoute() : 'home')
+@php
+  $dashboardRoute = auth()->check() ? auth()->user()->dashboardRoute() : 'home';
+@endphp
 <div class="error-page">
   <section class="error-card">
     <span class="error-code">ERROR 404</span>

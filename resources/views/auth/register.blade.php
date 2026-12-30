@@ -1,12 +1,34 @@
 @extends('layouts.app')
 @section('title', 'Buat akun')
 @section('isi')
+@php
+  $otpEnabled = (bool) ($otpEnabled ?? false);
+  $verifiedPhone = $verifiedPhone ?? null;
+  $cooldown = (int) ($cooldown ?? 0);
+  $normalizedOldPhone = \App\Support\Phone::normalize((string) old('phone', ''));
+  $isInitiallyVerified = $otpEnabled && filled($verifiedPhone) && $normalizedOldPhone === $verifiedPhone;
+  $showOtpBoxInitially = $otpEnabled && ($isInitiallyVerified || filled($normalizedOldPhone) || $errors->has('otp'));
+@endphp
 <div class="content auth-page">
   <section class="panel auth-panel">
     <p class="auth-eyebrow">Bergabung ke kompetisi</p>
     <h1>Buat akun peserta</h1>
 
-    <form method="post" autocomplete="off" data-prevent-prefill="1">
+    <x-alert />
+
+    <form
+      method="post"
+      action="{{ route('register') }}"
+      autocomplete="off"
+      data-prevent-prefill="1"
+      @if($otpEnabled)
+        data-register-otp="1"
+        data-send-url="{{ route('register.otp.send') }}"
+        data-verify-url="{{ route('register.otp.verify') }}"
+        data-verified-phone="{{ $verifiedPhone ?? '' }}"
+        data-cooldown="{{ $cooldown }}"
+      @endif
+    >
       @csrf
       <x-form-field
         name="name"
@@ -23,11 +45,71 @@
         label="Nomor WhatsApp"
         type="tel"
         autocomplete="tel"
-        pattern="(\+?62|0)[0-9\s\-]{8,15}"
+        pattern="(\+?62|0)8[0-9\s\-]{7,14}"
         data-required-msg="Masukkan nomor WhatsApp yang aktif."
         data-validity-msg="Masukkan nomor WhatsApp yang valid (contoh: 081234567890)."
         placeholder="Contoh: 081234567890"
       />
+
+      @if($otpEnabled)
+        <div id="register-otp-box" class="otp-box register-otp-box" @if(! $showOtpBoxInitially) hidden @endif>
+          <div id="register-otp-verified-badge" class="register-otp-verified" role="status" aria-live="polite" @if(! $isInitiallyVerified) hidden @endif>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+              <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+            <span>Nomor WhatsApp terverifikasi. Anda dapat melanjutkan pendaftaran.</span>
+          </div>
+
+          <div id="register-otp-request-area" @if($isInitiallyVerified) hidden @endif>
+            <p class="register-otp-desc">
+              Verifikasi nomor WhatsApp dengan kode OTP 6 digit untuk memastikan pendaftaran bukan dilakukan oleh bot.
+            </p>
+            <button
+              id="btn-register-send-otp"
+              class="btn-outline register-otp-btn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="register-otp-verify-group"
+              @disabled($cooldown > 0)
+            >
+              {{ $cooldown > 0 ? "Kirim ulang OTP ({$cooldown}d)" : 'Kirim Kode OTP ke WhatsApp' }}
+            </button>
+          </div>
+
+          <div id="register-otp-verify-group" class="register-otp-verify-group" hidden>
+            <label for="register-otp-code">Kode OTP WhatsApp (6 digit)</label>
+            <p id="register-otp-hint" class="field-hint register-otp-hint">
+              Masukkan 6 digit kode OTP yang dikirim ke WhatsApp Anda (berlaku 5 menit, maks. 5 percobaan).
+            </p>
+            <div class="register-otp-input-row">
+              <input
+                id="register-otp-code"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                autocorrect="off"
+                autocapitalize="none"
+                spellcheck="false"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                enterkeyhint="done"
+                aria-describedby="register-otp-hint"
+                placeholder="000000"
+              >
+              <button id="btn-register-verify-otp" class="btn register-otp-verify-btn" type="button">
+                Verifikasi OTP
+              </button>
+            </div>
+          </div>
+
+          <p id="register-otp-status" class="register-otp-status" role="status" aria-live="polite" hidden></p>
+        </div>
+        @error('otp')
+          <p class="salah" role="alert">{{ $message }}</p>
+        @enderror
+      @endif
+
       <x-form-field
         name="username"
         label="Username"
@@ -62,7 +144,17 @@
         data-required-msg="Ulangi kata sandi untuk konfirmasi."
         placeholder="Ketik ulang kata sandi"
       />
-      <button class="btn" type="submit">Daftar</button>
+      <button
+        id="btn-register-submit"
+        class="btn"
+        type="submit"
+        @if($otpEnabled && ! $isInitiallyVerified) disabled aria-describedby="register-otp-gate-note" @endif
+      >Daftar</button>
+      @if($otpEnabled)
+        <p id="register-otp-gate-note" class="register-otp-gate-note" @if($isInitiallyVerified) hidden @endif>
+          Verifikasi OTP WhatsApp terlebih dahulu untuk mengaktifkan tombol Daftar.
+        </p>
+      @endif
     </form>
 
     <p>Sudah punya akun? <a href="{{ route('login') }}">Login</a></p>

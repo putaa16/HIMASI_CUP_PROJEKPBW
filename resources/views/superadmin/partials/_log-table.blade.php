@@ -1,34 +1,34 @@
 <x-table-wrapper>
   <thead>
     <tr>
-      <th>Waktu</th>
+      <th class="col-nowrap">Waktu</th>
       <th>Pengguna</th>
       <th>Aksi</th>
-      <th>Subjek</th>
+      <th class="col-nowrap">Subjek</th>
       <th>Deskripsi</th>
-      <th>IP Address</th>
+      <th class="col-num">IP Address</th>
     </tr>
   </thead>
   <tbody>
     @forelse($logs as $log)
       <tr>
-        <td style="white-space:nowrap">{{ $log->created_at?->format('d/m/Y H:i:s') }}</td>
+        <td class="col-nowrap cell-mono" style="color:var(--ink-secondary)">{{ $log->created_at?->format('d/m/Y H:i:s') }}</td>
         <td>
           @if($log->user)
-            <strong>{{ $log->user->name }}</strong><br>
-            <small style="color:var(--muted)">{{ $log->user->username }} ({{ $log->user->roleEnum()->label() }})</small>
+            <span class="cell-title">{{ $log->user->name }}</span>
+            <span class="cell-sub">{{ $log->user->username }} • {{ $log->user->roleEnum()->label() }}</span>
           @else
-            <span style="color:var(--muted)">Sistem / Tamu</span>
+            <span class="cell-sub" style="margin-top:0">Sistem / Tamu</span>
           @endif
         </td>
-        <td><strong>{{ $log->action }}</strong></td>
-        <td><small style="color:var(--muted)">{{ $log->subjectLabel() }}</small></td>
-        <td>{{ $log->description ?: '-' }}</td>
-        <td><small style="color:var(--muted)">{{ $log->ip_address ?: '-' }}</small></td>
+        <td><span class="cell-title" style="font-size:13.5px">{{ $log->action }}</span></td>
+        <td class="col-nowrap"><span class="cell-sub" style="margin-top:0">{{ $log->subjectLabel() }}</span></td>
+        <td style="max-width:340px">{{ $log->description ?: '-' }}</td>
+        <td class="col-num cell-mono" style="color:var(--muted)">{{ $log->ip_address ?: '-' }}</td>
       </tr>
     @empty
-      <tr><td colspan="6">{{ $emptyText ?? 'Belum ada catatan aktivitas yang sesuai.' }}</td></tr>
+      <tr><td colspan="6" class="table-empty">{{ $emptyText ?? 'Belum ada catatan aktivitas yang sesuai.' }}</td></tr>
     @endforelse
   </tbody>
 </x-table-wrapper>
-<div style="margin-top:14px">{{ $logs->links() }}</div>
+<div class="admin-pagination">{{ $logs->links() }}</div>

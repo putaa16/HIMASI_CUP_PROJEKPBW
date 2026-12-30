@@ -2,11 +2,20 @@
 @section('title', 'Log Aktivitas')
 @section('admin', '1')
 @section('isi')
-<h1>Log Aktivitas Sistem</h1>
+<div class="admin-page-head">
+  <div>
+    <h1>Log Aktivitas Sistem</h1>
+    <p class="admin-page-sub">Audit jejak aktivitas pengurus dan peserta secara terpisah berdasarkan rentang waktu atau kata kunci.</p>
+  </div>
+  <div class="admin-page-actions">
+    <a class="btn-outline" href="{{ route('dashboard.superadmin') }}">← Kembali ke Pengawasan</a>
+  </div>
+</div>
+
 <x-alert />
 
-<div class="panel" style="margin-bottom:20px">
-  <form method="GET" action="{{ route('pengelola.logs') }}" class="filterbar" style="margin-bottom:0">
+<div class="panel admin-filter-panel">
+  <form method="GET" action="{{ route('pengelola.logs') }}" class="filterbar">
     @if($group !== 'all')
       <input type="hidden" name="group" value="{{ $group }}">
     @endif
@@ -37,7 +46,9 @@
   </form>
 </div>
 
-@php($baseFilterParams = request()->only(['q', 'user_id', 'from', 'to']))
+@php
+  $baseFilterParams = request()->only(['q', 'user_id', 'from', 'to']);
+@endphp
 <div class="group-tabs" role="tablist" aria-label="Kelompok log aktivitas">
   <a href="{{ route('pengelola.logs', array_merge($baseFilterParams, ['group' => 'all'])) }}" class="group-tab {{ $group === 'all' ? 'active' : '' }}">
     Semua (Terpisah)

@@ -40,11 +40,15 @@ class StoreRegistrationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'required' => 'Wajib diisi.',
-            'required_with' => 'Lengkapi nama dan KTM anggota ini.',
-            'mimes' => 'Gunakan JPG, PNG, atau PDF.',
-            'max' => 'Melebihi batas ukuran atau panjang.',
-            'uploaded' => 'Berkas gagal diunggah, cek ukurannya.',
+            'required' => 'Kolom ini wajib diisi.',
+            'required_with' => 'Lengkapi nama dan berkas KTM untuk anggota ini.',
+            'team_name.max' => 'Nama tim maksimal terdiri dari 60 karakter.',
+            'nama.*.max' => 'Nama peserta maksimal terdiri dari 100 karakter.',
+            'mimes' => 'Format berkas harus JPG, PNG, atau PDF.',
+            'ktm.*.max' => 'Ukuran berkas KTM maksimal 2 MB.',
+            'karya.max' => 'Ukuran berkas karya desain maksimal 10 MB.',
+            'max' => 'Isian melebihi batas maksimal yang diperbolehkan.',
+            'uploaded' => 'Berkas gagal diunggah. Pastikan ukurannya tidak melebihi batas maksimal.',
         ];
     }
 }

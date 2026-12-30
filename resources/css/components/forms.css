@@ -1,0 +1,281 @@
+/* ==========================================================================
+   Forms
+   ========================================================================== */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.field input,
+.field select,
+.field textarea,
+.auth-panel form input,
+.inline-reject-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 13px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  color: var(--ink);
+  font: 500 14.5px 'Plus Jakarta Sans', sans-serif;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.field input::placeholder,
+.field textarea::placeholder,
+.auth-panel form input::placeholder,
+.filterbar input::placeholder,
+.inline-reject-input::placeholder {
+  color: #94a3b8;
+}
+
+.field input[type="file"] {
+  height: 44px;
+  padding: 6px 10px;
+  background: var(--surface);
+  font-size: 13.5px;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.field input[type="file"]::file-selector-button {
+  height: 30px;
+  margin-right: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--brand-border);
+  border-radius: 6px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.field input[type="file"]::file-selector-button:hover {
+  background: var(--brand);
+  color: #ffffff;
+}
+
+.field input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  min-height: auto;
+  margin-right: 8px;
+  accent-color: var(--brand);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.field textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.auth-panel form input:focus,
+.filterbar input:focus,
+.filterbar select:focus,
+.inline-reject-input:focus {
+  border-color: var(--brand);
+  outline: none;
+  box-shadow: 0 0 0 3.5px rgba(43, 86, 181, 0.15);
+}
+
+.field input.is-invalid,
+.field select.is-invalid,
+.field textarea.is-invalid,
+.auth-panel form input.is-invalid,
+.inline-reject-input.is-invalid {
+  border-color: var(--danger);
+  background: #fffafa;
+}
+
+.field input.is-invalid:focus,
+.field select.is-invalid:focus,
+.field textarea.is-invalid:focus,
+.auth-panel form input.is-invalid:focus,
+.inline-reject-input.is-invalid:focus {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3.5px rgba(200, 30, 30, 0.14);
+}
+
+.field.full {
+  grid-column: 1 / -1;
+}
+
+.error-text,
+.salah {
+  margin: 5px 0 0;
+  color: var(--danger);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.field-hint {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-wrap input {
+  padding-right: 46px !important;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-grid;
+  place-items: center;
+  width: 34px !important;
+  height: 34px;
+  margin: 0 !important;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.password-toggle:hover {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+/* ==========================================================================
+   Live Password Strength Meter & Checklist
+   ========================================================================== */
+.pwd-strength {
+  margin-top: 8px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--ground);
+}
+
+.pwd-strength-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pwd-strength-label {
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.pwd-strength[data-level="weak"] .pwd-strength-label {
+  color: var(--danger);
+}
+
+.pwd-strength[data-level="fair"] .pwd-strength-label {
+  color: var(--warning);
+}
+
+.pwd-strength[data-level="good"] .pwd-strength-label,
+.pwd-strength[data-level="strong"] .pwd-strength-label {
+  color: var(--success);
+}
+
+.pwd-strength-track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--line);
+  overflow: hidden;
+}
+
+.pwd-strength-bar {
+  display: block;
+  width: 0%;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--muted);
+  transition: width 0.22s ease, background-color 0.22s ease;
+}
+
+.pwd-strength[data-level="weak"] .pwd-strength-bar {
+  background: var(--accent);
+}
+
+.pwd-strength[data-level="fair"] .pwd-strength-bar {
+  background: #d97706;
+}
+
+.pwd-strength[data-level="good"] .pwd-strength-bar,
+.pwd-strength[data-level="strong"] .pwd-strength-bar {
+  background: var(--success);
+}
+
+.pwd-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 12px;
+  margin: 9px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pwd-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1.35;
+}
+
+.pwd-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.pwd-checklist li.is-met {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.pwd-checklist li.is-met .pwd-dot {
+  background: var(--success);
+  transform: scale(1.1);
+}
+
+.pwd-checklist li.is-unmet {
+  color: var(--danger);
+}
+
+.pwd-checklist li.is-unmet .pwd-dot {
+  background: var(--danger);
+}

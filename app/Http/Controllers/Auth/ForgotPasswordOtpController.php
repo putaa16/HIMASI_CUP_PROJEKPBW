@@ -117,7 +117,12 @@ class ForgotPasswordOtpController extends Controller
      */
     private function submitApprovalReset(Request $request): RedirectResponse
     {
-        $data = $request->validate(['username' => ['required', 'string', 'max:30']]);
+        $data = $request->validate([
+            'username' => ['required', 'string', 'max:30'],
+        ], [
+            'username.required' => 'Masukkan username akun Anda.',
+            'username.max' => 'Username maksimal terdiri dari 30 karakter.',
+        ]);
         $username = trim($data['username']);
 
         if ($user = User::where('username', $username)->first()) {

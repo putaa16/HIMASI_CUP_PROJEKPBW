@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\SaveCompetitionRequest;
 use App\Models\Competition;
+use App\Models\Setting;
 use App\Services\ActivityLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,23 +18,47 @@ class CompetitionController extends Controller
 {
     public function __construct(private readonly ActivityLogService $activityLogs) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $lomba = Competition::withCount('registrations')
-            ->orderBy('name')
-            ->paginate(15);
+        $view = (string) $request->query('view', 'active');
+        if (! in_array($view, ['active', 'archived'], true)) {
+            $view = 'active';
+        }
 
-        return view('admin.lomba', compact('lomba'));
+        $query = $view === 'archived'
+            ? Competition::onlyTrashed()
+            : Competition::query();
+
+        $lomba = $query->withCount('registrations')
+            ->orderBy('name')
+            ->paginate(15)
+            ->withQueryString();
+
+        $activeCount = Competition::count();
+        $archivedCount = Competition::onlyTrashed()->count();
+        $globalSchedule = Setting::getMany(['registration_open', 'deadline', 'event_date']);
+
+        return view('admin.lomba', compact(
+            'lomba',
+            'globalSchedule',
+            'view',
+            'activeCount',
+            'archivedCount'
+        ));
     }
 
     public function create(): View
     {
-        return view('admin.lomba-form', ['lomba' => null]);
+        $globalSchedule = Setting::getMany(['registration_open', 'deadline', 'event_date']);
+
+        return view('admin.lomba-form', ['lomba' => null, 'globalSchedule' => $globalSchedule]);
     }
 
     public function edit(Competition $lomba): View
     {
-        return view('admin.lomba-form', compact('lomba'));
+        $globalSchedule = Setting::getMany(['registration_open', 'deadline', 'event_date']);
+
+        return view('admin.lomba-form', compact('lomba', 'globalSchedule'));
     }
 
     public function store(SaveCompetitionRequest $request): RedirectResponse
@@ -63,14 +88,28 @@ class CompetitionController extends Controller
 
     public function destroy(Request $request, Competition $lomba): RedirectResponse
     {
-        abort_if(
-            $lomba->registrations()->exists(),
-            422,
-            'Lomba tidak dapat dihapus karena sudah memiliki pendaftar.'
-        );
-
         $name = $lomba->name;
-        $lomba->delete();
+        $hasRegistrations = $lomba->registrations()->exists();
+
+        if ($hasRegistrations) {
+            $lomba->update(['active' => false]);
+            $lomba->delete();
+
+            $this->activityLogs->record(
+                'Mengarsipkan lomba',
+                $lomba,
+                $name.' (riwayat pendaftar & pembayaran dipertahankan)',
+                $request->user()->id,
+                $request
+            );
+
+            return back()->with(
+                'ok',
+                "Lomba {$name} dihapus dari daftar aktif dan dipindahkan ke Arsip (riwayat pendaftar & pembayaran tetap aman)."
+            );
+        }
+
+        $lomba->forceDelete();
 
         $this->activityLogs->record(
             'Menghapus lomba',
@@ -80,7 +119,26 @@ class CompetitionController extends Controller
             $request
         );
 
-        return back()->with('ok', 'Lomba dihapus.');
+        return back()->with('ok', "Lomba {$name} berhasil dihapus permanen.");
+    }
+
+    public function restore(Request $request, int $lomba): RedirectResponse
+    {
+        $archived = Competition::onlyTrashed()->findOrFail($lomba);
+        $archived->restore();
+        $archived->update(['active' => false]);
+
+        $this->activityLogs->record(
+            'Memulihkan lomba dari arsip',
+            $archived,
+            $archived->name,
+            $request->user()->id,
+            $request
+        );
+
+        return redirect()
+            ->route('pengelola.lomba')
+            ->with('ok', "Lomba {$archived->name} berhasil dipulihkan (status Nonaktif).");
     }
 
     /**
@@ -89,6 +147,8 @@ class CompetitionController extends Controller
     private function saveCompetition(SaveCompetitionRequest $request, ?Competition $lomba = null): RedirectResponse
     {
         $data = $request->validated();
+        $data['registration_start'] = null;
+        $data['registration_end'] = null;
         $data['needs_artwork'] = $request->boolean('needs_artwork');
         $data['active'] = $request->boolean('active');
 

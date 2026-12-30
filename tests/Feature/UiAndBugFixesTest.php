@@ -74,6 +74,7 @@ class UiAndBugFixesTest extends TestCase
         $this->from(route('register'))
             ->post(route('register'), [
                 'name' => 'Peserta Uji Pesan',
+                'email' => 'uji.pwd1.'.Str::lower(Str::random(5)).'@example.com',
                 'phone' => '0812' . random_int(10000000, 99999999),
                 'username' => 'uji_pwd_' . Str::lower(Str::random(5)),
                 'password' => 'abcdefgh',
@@ -87,6 +88,7 @@ class UiAndBugFixesTest extends TestCase
         $this->from(route('register'))
             ->post(route('register'), [
                 'name' => 'Peserta Uji Pesan 2',
+                'email' => 'uji.pwd2.'.Str::lower(Str::random(5)).'@example.com',
                 'phone' => '0813' . random_int(10000000, 99999999),
                 'username' => 'uji_pwd2_' . Str::lower(Str::random(5)),
                 'password' => '12345678',

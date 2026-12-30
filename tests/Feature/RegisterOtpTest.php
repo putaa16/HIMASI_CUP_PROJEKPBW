@@ -49,6 +49,7 @@ class RegisterOtpTest extends TestCase
         $this->from(route('register'))
             ->post(route('register'), [
                 'name' => 'Bot Pendaftar',
+                'email' => $username.'@example.com',
                 'phone' => '0812'.random_int(10000000, 99999999),
                 'username' => $username,
                 'password' => 'Rahasia123',
@@ -175,6 +176,7 @@ class RegisterOtpTest extends TestCase
             ->from(route('register'))
             ->post(route('register'), [
                 'name' => 'Peserta Ganti Nomor',
+                'email' => 'ganti.'.Str::lower(Str::random(6)).'@example.com',
                 'phone' => $otherPhone,
                 'username' => 'ganti_'.Str::lower(Str::random(5)),
                 'password' => 'Rahasia123',
@@ -185,10 +187,12 @@ class RegisterOtpTest extends TestCase
 
         // 7. Jika validasi field lain gagal (mis. password tidak cocok), status verifikasi OTP tetap terjaga
         $username = 'peserta_otp_'.Str::lower(Str::random(5));
+        $email = $username.'@example.com';
         $this->withCookies($sessionCookie)
             ->from(route('register'))
             ->post(route('register'), [
                 'name' => 'Peserta Valid OTP',
+                'email' => $email,
                 'phone' => $rawPhone,
                 'username' => $username,
                 'password' => 'Rahasia123',
@@ -203,6 +207,7 @@ class RegisterOtpTest extends TestCase
         $this->withCookies($sessionCookie)
             ->post(route('register'), [
                 'name' => 'Peserta Valid OTP',
+                'email' => strtoupper($email),
                 'phone' => $rawPhone,
                 'username' => $username,
                 'password' => 'Rahasia123',
@@ -212,6 +217,7 @@ class RegisterOtpTest extends TestCase
 
         $this->assertDatabaseHas('users', [
             'username' => $username,
+            'email' => $email,
             'phone' => $normalizedPhone,
         ]);
         $this->assertNull(session(AuthController::REGISTER_OTP_SESSION_KEY));

@@ -65,10 +65,11 @@ class MidtransService
                         'order_id' => $payment->order_id,
                         'gross_amount' => (int) $payment->amount,
                     ],
-                    'customer_details' => [
+                    'customer_details' => array_filter([
                         'first_name' => $customer->name,
+                        'email' => $customer->email,
                         'phone' => $customer->phone,
-                    ],
+                    ], static fn ($value): bool => filled($value)),
                     'item_details' => [[
                         'id' => (string) $registration->competition_id,
                         'price' => (int) $payment->amount,

@@ -31,7 +31,6 @@ class StageOneStabilizationTest extends TestCase
         $this->actingAs($superAdmin)
             ->post(route('pengelola.pengguna.store'), [
                 'name' => 'Bendahara Baru',
-                'institution' => 'HIMASI',
                 'phone' => $rawPhone,
                 'username' => $username,
                 'password' => 'Rahasia123',

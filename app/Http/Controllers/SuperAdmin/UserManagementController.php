@@ -124,7 +124,6 @@ class UserManagementController extends Controller
 
         $target->fill([
             'name' => $data['name'],
-            'institution' => $data['institution'] ?? null,
             'phone' => $data['phone'],
             'username' => $data['username'],
         ]);

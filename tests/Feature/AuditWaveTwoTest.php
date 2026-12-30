@@ -21,6 +21,7 @@ class AuditWaveTwoTest extends TestCase
         $this->from(route('register'))
             ->post(route('register'), [
                 'name' => 'A',
+                'email' => 'pendek.'.Str::lower(Str::random(6)).'@example.com',
                 'phone' => '0812'.random_int(10000000, 99999999),
                 'username' => 'usr_'.Str::lower(Str::random(6)),
                 'password' => 'Rahasia123',

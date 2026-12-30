@@ -14,7 +14,11 @@ class PublicController extends Controller
 {
     public function home(): View
     {
-        $lomba = Competition::where('active', true)->orderBy('name')->get();
+        $lomba = Competition::where('active', true)
+            ->withOccupiedQuotaCount()
+            ->orderByRaw('CASE WHEN quota IS NOT NULL AND occupied_quota_count >= quota THEN 1 ELSE 0 END')
+            ->orderBy('name')
+            ->get();
         $settings = Setting::getMany(['event_date', 'deadline']);
 
         return view('public.home', [
@@ -26,7 +30,11 @@ class PublicController extends Controller
 
     public function index(): View
     {
-        $lomba = Competition::where('active', true)->orderBy('name')->get();
+        $lomba = Competition::where('active', true)
+            ->withOccupiedQuotaCount()
+            ->orderByRaw('CASE WHEN quota IS NOT NULL AND occupied_quota_count >= quota THEN 1 ELSE 0 END')
+            ->orderBy('name')
+            ->get();
 
         return view('public.lomba.index', compact('lomba'));
     }

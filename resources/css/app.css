@@ -897,6 +897,31 @@ button:disabled {
   transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.16s ease;
 }
 
+.competition-row--full {
+  border-color: #cbd5e1;
+  background: #e2e8f0;
+}
+
+.competition-row.competition-row--full:hover {
+  border-color: #94a3b8;
+}
+
+.competition-row--full .fee strong,
+tbody tr.competition-row--full td:nth-child(2) strong {
+  color: var(--danger);
+}
+
+.competition-row--full > .btn {
+  background: #64748b;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.competition-row--full > .btn:hover {
+  background: #475569;
+  color: #ffffff;
+}
+
 .competition-row:hover {
   transform: translateY(-2px);
   border-color: var(--brand-border);
@@ -1898,6 +1923,14 @@ tbody tr:hover {
   background: #f8fafd;
 }
 
+tbody tr.competition-row--full {
+  background: #e2e8f0;
+}
+
+tbody tr.competition-row--full:hover {
+  background: #cbd5e1;
+}
+
 tbody tr:last-child td {
   border-bottom: 0;
 }
@@ -1957,6 +1990,12 @@ tfoot th {
 .status-ditolak,
 .status-kedaluwarsa,
 .status-nonaktif {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.status-kuota-penuh {
   border-color: var(--danger-border);
   background: var(--danger-bg);
   color: var(--danger);

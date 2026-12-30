@@ -31,7 +31,8 @@
     </thead>
     <tbody>
       @forelse($lomba as $item)
-        <tr>
+        @php($kuotaPenuh = $item->quota !== null && $item->occupied_quota_count >= $item->quota)
+        <tr class="{{ $kuotaPenuh ? 'competition-row--full' : '' }}">
           <td>
             <strong>{{ $item->name }}</strong>
             <br><small style="color:var(--muted)">/{{ $item->slug }} • {{ $item->min_members }}–{{ $item->max_members }} orang{{ $item->needs_artwork ? ' • Wajib karya' : '' }}</small>
@@ -59,6 +60,9 @@
           </td>
           <td>
             <x-status-badge :status="$item->active ? 'aktif' : 'nonaktif'" />
+            @if($kuotaPenuh)
+              <br><span class="status status-kuota-penuh">Kuota terpenuhi</span>
+            @endif
           </td>
           <td>
             <div class="table-actions">

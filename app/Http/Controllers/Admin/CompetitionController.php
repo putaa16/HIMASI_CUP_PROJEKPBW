@@ -20,6 +20,8 @@ class CompetitionController extends Controller
     public function index(): View
     {
         $lomba = Competition::withCount('registrations')
+            ->withOccupiedQuotaCount()
+            ->orderByRaw('CASE WHEN quota IS NOT NULL AND occupied_quota_count >= quota THEN 1 ELSE 0 END')
             ->orderBy('name')
             ->paginate(15);
 

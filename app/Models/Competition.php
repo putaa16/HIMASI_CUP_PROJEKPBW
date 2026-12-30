@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\Aturan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -40,6 +41,13 @@ class Competition extends Model
     public function registrations(): HasMany
     {
         return $this->hasMany(Registration::class);
+    }
+
+    public function scopeWithOccupiedQuotaCount(Builder $query): Builder
+    {
+        return $query->withCount([
+            'registrations as occupied_quota_count' => fn (Builder $registrations) => $registrations->occupyingQuota(),
+        ]);
     }
 
     /**

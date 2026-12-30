@@ -38,8 +38,12 @@ Route::middleware(['auth', 'role:peserta'])->group(function (): void {
     Route::get('/riwayat', [PesertaRegistrationController::class, 'riwayat'])->name('riwayat');
 
     Route::get('/tagihan/{registration}', [PesertaPaymentController::class, 'tagihan'])->name('peserta.tagihan');
-    Route::post('/tagihan/{registration}/bayar', [PesertaPaymentController::class, 'bayar'])->name('peserta.bayar');
-    Route::get('/tagihan/{registration}/status', [PesertaPaymentController::class, 'status'])->name('peserta.status');
+    Route::post('/tagihan/{registration}/bayar', [PesertaPaymentController::class, 'bayar'])
+        ->middleware('throttle:15,1')
+        ->name('peserta.bayar');
+    Route::get('/tagihan/{registration}/status', [PesertaPaymentController::class, 'status'])
+        ->middleware('throttle:30,1')
+        ->name('peserta.status');
     Route::post('/tagihan/{registration}/unggah-ulang', [PesertaRegistrationController::class, 'reupload'])
         ->middleware('throttle:10,1')
         ->name('peserta.reupload');
@@ -55,8 +59,14 @@ Route::post('/midtrans/webhook', [MidtransWebhookController::class, 'handle'])->
 
 // 5. Autentikasi Tamu (belum login)
 Route::middleware('guest')->group(function (): void {
-    Route::view('/daftar-akun', 'auth.register')->name('register');
+    Route::get('/daftar-akun', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/daftar-akun', [AuthController::class, 'register'])->middleware('throttle:10,1');
+    Route::post('/daftar-akun/otp/kirim', [AuthController::class, 'sendRegisterOtp'])
+        ->middleware('throttle:15,1')
+        ->name('register.otp.send');
+    Route::post('/daftar-akun/otp/verifikasi', [AuthController::class, 'verifyRegisterOtp'])
+        ->middleware('throttle:20,1')
+        ->name('register.otp.verify');
 
     Route::view('/login', 'auth.login')->name('login');
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
@@ -89,6 +99,7 @@ Route::middleware(['auth', 'role:admin,super_admin'])->prefix('pengelola')->grou
     Route::put('/lomba/{lomba}', [AdminCompetitionController::class, 'update'])->name('pengelola.lomba.update');
     Route::post('/lomba/{lomba}/toggle', [AdminCompetitionController::class, 'toggle'])->name('pengelola.lomba.toggle');
     Route::delete('/lomba/{lomba}', [AdminCompetitionController::class, 'destroy'])->name('pengelola.lomba.hapus');
+    Route::post('/lomba/{lomba}/pulihkan', [AdminCompetitionController::class, 'restore'])->name('pengelola.lomba.pulihkan');
 
     Route::get('/pendaftar', [AdminVerificationController::class, 'index'])->name('pengelola.pendaftar');
     Route::post('/pendaftar/{registration}/verifikasi', [AdminVerificationController::class, 'verify'])->name('pengelola.verifikasi');
@@ -100,10 +111,11 @@ Route::middleware(['auth', 'role:bendahara,super_admin'])->group(function (): vo
     Route::get('/bendahara/ekspor', [FinanceController::class, 'export'])->name('dashboard.bendahara.export');
 });
 
-// 9. Monitoring Ketua Pelaksana (Read-Only)
-Route::middleware(['auth', 'role:ketua,super_admin'])
-    ->get('/ketua-pelaksana', [RecapController::class, 'index'])
-    ->name('dashboard.ketua');
+// 9. Monitoring & Ekspor Laporan Ketua Pelaksana (Read-Only)
+Route::middleware(['auth', 'role:ketua,super_admin'])->group(function (): void {
+    Route::get('/ketua-pelaksana', [RecapController::class, 'index'])->name('dashboard.ketua');
+    Route::get('/ketua-pelaksana/ekspor', [RecapController::class, 'export'])->name('dashboard.ketua.export');
+});
 
 // 10. Pengawasan & Pengaturan Sistem (khusus Super Admin)
 Route::middleware(['auth', 'role:super_admin'])->prefix('superadmin')->group(function (): void {

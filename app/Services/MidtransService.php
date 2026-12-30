@@ -53,7 +53,7 @@ class MidtransService
                 'unconfigured' => true,
                 'status' => 422,
                 'order_id' => $payment->order_id,
-                'message' => 'Tagihan siap dibayar ('.$payment->order_id.'). Konfigurasi Midtrans Sandbox belum tersedia.',
+                'message' => 'Tagihan siap dibayar ('.$payment->order_id.'). Layanan pembayaran daring sedang disiapkan oleh panitia.',
             ];
         }
 
@@ -231,7 +231,7 @@ class MidtransService
             }
 
             if (! $res->successful()) {
-                return 'Belum bisa memeriksa status ke Midtrans (HTTP '.$res->status().').';
+                return 'Status pembayaran belum dapat diperbarui saat ini. Silakan coba beberapa saat lagi.';
             }
 
             $txStatus = $res->json('transaction_status');
@@ -248,7 +248,7 @@ class MidtransService
                 return null;
             }
             if ($mapped === PaymentStatus::Menunggu) {
-                return 'Status di Midtrans masih pending (menunggu pembayaran diselesaikan).';
+                return 'Pembayaran masih menunggu diselesaikan. Segera selesaikan transfer atau pembayaran sesuai instruksi.';
             }
 
             DB::transaction(function () use ($payment, $mapped, $res, $txStatus) {
@@ -278,7 +278,7 @@ class MidtransService
         } catch (\Throwable $e) {
             report($e);
 
-            return 'Gagal terhubung ke Midtrans untuk cek status.';
+            return 'Status pembayaran tidak dapat diperiksa saat ini. Periksa koneksi internet Anda lalu coba lagi.';
         }
     }
 

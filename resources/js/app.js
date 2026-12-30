@@ -1,23 +1,25 @@
 import './bootstrap';
 import { initChangePasswordOtp } from './pages/change-password-otp';
 import { initPaymentSnap } from './pages/payment-snap';
+import { initRegisterOtp } from './pages/register-otp';
 
 /**
  * Menampilkan floating toast notification (menggantikan bar notifikasi di atas form).
  */
-export function showToast(message, type = 'success', title = null, duration = 3000) {
+export function showToast(message, type = 'success', title = null, duration = null) {
     const container = document.getElementById('toast-container');
     if (!container || !message) {
         return;
     }
 
     const isError = type === 'error';
+    const resolvedDuration = duration ?? (isError ? 5500 : 3000);
     const resolvedTitle = title || (isError ? 'Perhatian' : 'Berhasil');
     const toast = document.createElement('div');
     toast.className = `toast ${isError ? 'toast-error' : 'toast-success'}`;
     toast.setAttribute('role', isError ? 'alert' : 'status');
     toast.dataset.toast = '1';
-    toast.dataset.duration = String(duration);
+    toast.dataset.duration = String(resolvedDuration);
 
     const iconSvg = isError
         ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
@@ -85,6 +87,37 @@ function initToasts() {
 }
 
 /**
+ * Helper aksesibilitas modal: menahan fokus keyboard (Tab/Shift+Tab) di dalam dialog aktif.
+ */
+function trapModalTabKey(modal, event) {
+    if (event.key !== 'Tab' || !modal.classList.contains('is-open')) {
+        return;
+    }
+
+    const focusables = Array.from(
+        modal.querySelectorAll(
+            'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+    ).filter((el) => el.offsetParent !== null);
+
+    if (focusables.length === 0) {
+        event.preventDefault();
+        return;
+    }
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+
+    if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+    }
+}
+
+/**
  * Mengelola modal konfirmasi kustom untuk logout dan aksi penting lainnya (`data-confirm`).
  */
 function initConfirmDialogs() {
@@ -99,23 +132,28 @@ function initConfirmDialogs() {
         return;
     }
 
-    let pendingForm = null;
+    let pendingAction = null;
+    let lastFocused = null;
 
-    const closeModal = () => {
+    const closeModal = (restoreFocus = true) => {
         modal.hidden = true;
         modal.classList.remove('is-open');
         if (!document.querySelector('.app-modal-backdrop.is-open')) {
             document.body.style.overflow = '';
         }
-        pendingForm = null;
+        pendingAction = null;
+        if (restoreFocus && lastFocused && typeof lastFocused.focus === 'function' && document.contains(lastFocused)) {
+            lastFocused.focus();
+        }
+        lastFocused = null;
     };
 
-    const openModal = (form) => {
-        pendingForm = form;
-        const variant = form.dataset.confirmVariant || 'primary';
-        if (titleEl) titleEl.textContent = form.dataset.confirmTitle || 'Konfirmasi Tindakan';
-        if (messageEl) messageEl.textContent = form.dataset.confirm || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
-        okBtn.textContent = form.dataset.confirmLabel || 'Ya, Lanjutkan';
+    const openDialog = ({ title, message, label, variant = 'primary', onConfirm }) => {
+        lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        pendingAction = onConfirm;
+        if (titleEl) titleEl.textContent = title || 'Konfirmasi Tindakan';
+        if (messageEl) messageEl.textContent = message || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
+        okBtn.textContent = label || 'Ya, Lanjutkan';
         okBtn.className = variant === 'danger' ? 'btn-danger' : 'btn';
         if (iconEl) {
             iconEl.className = `confirm-modal-icon ${variant === 'danger' ? 'is-danger' : 'is-primary'}`;
@@ -127,30 +165,44 @@ function initConfirmDialogs() {
         okBtn.focus();
     };
 
-    cancelBtn.addEventListener('click', closeModal);
+    window.openConfirmDialog = openDialog;
+
+    const openModal = (form) => {
+        openDialog({
+            title: form.dataset.confirmTitle || 'Konfirmasi Tindakan',
+            message: form.dataset.confirm || 'Apakah Anda yakin ingin melanjutkan tindakan ini?',
+            label: form.dataset.confirmLabel || 'Ya, Lanjutkan',
+            variant: form.dataset.confirmVariant || 'primary',
+            onConfirm: () => {
+                form.dataset.confirmed = '1';
+                const submitBtn = form.querySelector('[type=submit], button:not([type=button])');
+                if (submitBtn) {
+                    submitBtn.disabled = true;
+                }
+                form.submit();
+            },
+        });
+    };
+
+    cancelBtn.addEventListener('click', () => closeModal(true));
     modal.addEventListener('click', (event) => {
         if (event.target === modal) {
-            closeModal();
+            closeModal(true);
         }
     });
+    modal.addEventListener('keydown', (event) => trapModalTabKey(modal, event));
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && modal.classList.contains('is-open')) {
-            closeModal();
+            closeModal(true);
         }
     });
 
     okBtn.addEventListener('click', () => {
-        const targetForm = pendingForm;
-        closeModal();
-        if (!targetForm) {
-            return;
+        const action = pendingAction;
+        closeModal(false);
+        if (typeof action === 'function') {
+            action();
         }
-        targetForm.dataset.confirmed = '1';
-        const submitBtn = targetForm.querySelector('[type=submit], button:not([type=button])');
-        if (submitBtn) {
-            submitBtn.disabled = true;
-        }
-        targetForm.submit();
     });
 
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
@@ -232,8 +284,46 @@ function initFormValidation() {
         }
     });
 
-    document.querySelectorAll('form input, form select, form textarea').forEach((field) => {
+    const validateFileLimit = (fileInput, announce = false) => {
+        const maxKb = parseInt(fileInput.dataset.maxKb || '0', 10);
+        if (!maxKb || !fileInput.files || fileInput.files.length === 0) {
+            fileInput.setCustomValidity('');
+            return true;
+        }
+
+        const file = fileInput.files[0];
+        if (file.size > maxKb * 1024) {
+            const maxMb = maxKb >= 1024 ? `${Math.round((maxKb / 1024) * 10) / 10} MB` : `${maxKb} KB`;
+            const label = fileInput.dataset.maxLabel || 'berkas';
+            const msg = `Ukuran ${label} melebihi batas maksimal ${maxMb}. Pilih berkas yang lebih kecil.`;
+            fileInput.setCustomValidity(msg);
+            fileInput.classList.add('is-invalid');
+            if (announce) {
+                showToast(msg, 'error');
+            }
+            return false;
+        }
+
+        fileInput.setCustomValidity('');
+        fileInput.classList.remove('is-invalid');
+        return true;
+    };
+
+    const bindFieldValidation = (field) => {
+        if (field.dataset.validationBound === '1') {
+            return;
+        }
+        field.dataset.validationBound = '1';
+
         field.addEventListener('invalid', () => {
+            if (field.type === 'file' && field.dataset.maxKb && !validateFileLimit(field, false)) {
+                return;
+            }
+            if (field.tagName === 'TEXTAREA' && field.required && field.value.trim() === '') {
+                field.setCustomValidity(field.dataset.requiredMsg || 'Kolom ini wajib diisi.');
+                field.classList.add('is-invalid');
+                return;
+            }
             field.setCustomValidity('');
             const msg = buildIndonesianMessage(field);
             if (msg) {
@@ -242,7 +332,16 @@ function initFormValidation() {
             field.classList.add('is-invalid');
         });
 
-        const clearInvalid = () => {
+        const clearInvalid = (event) => {
+            if (field.type === 'file' && field.dataset.maxKb) {
+                validateFileLimit(field, event.type === 'change');
+                return;
+            }
+            if (field.tagName === 'TEXTAREA' && field.required && field.value.length > 0 && field.value.trim() === '') {
+                field.setCustomValidity('Isian tidak boleh hanya berisi spasi.');
+                field.classList.add('is-invalid');
+                return;
+            }
             if (field.dataset.match) {
                 syncMatchField(field);
             } else {
@@ -255,7 +354,13 @@ function initFormValidation() {
 
         field.addEventListener('input', clearInvalid);
         field.addEventListener('change', clearInvalid);
-    });
+    };
+
+    window.bindFormValidationScope = (root) => {
+        root.querySelectorAll('input, select, textarea').forEach(bindFieldValidation);
+    };
+
+    document.querySelectorAll('form input, form select, form textarea').forEach(bindFieldValidation);
 }
 
 /**
@@ -475,8 +580,9 @@ function initSidebarToggle() {
     const applyState = (hidden) => {
         layout.classList.toggle('is-sidebar-hidden', hidden);
         toggleBtn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+        toggleBtn.setAttribute('aria-label', hidden ? 'Tampilkan menu' : 'Sembunyikan menu');
         if (labelEl) {
-            labelEl.textContent = hidden ? 'Tampilkan menu' : 'Sembunyikan menu';
+            labelEl.textContent = hidden ? 'Menu' : 'Menu';
         }
     };
 
@@ -494,8 +600,13 @@ function initSidebarToggle() {
  * Mengelola modal aplikasi (Tambah & Edit Pengguna) beserta auto-open saat validasi gagal.
  */
 function initAppModals() {
+    const openerMap = new WeakMap();
+
     const openAppModal = (modal) => {
         if (!modal) return;
+        if (document.activeElement instanceof HTMLElement) {
+            openerMap.set(modal, document.activeElement);
+        }
         modal.hidden = false;
         modal.classList.add('is-open');
         document.body.style.overflow = 'hidden';
@@ -512,6 +623,11 @@ function initAppModals() {
         if (!document.querySelector('.app-modal-backdrop.is-open, .confirm-modal-backdrop.is-open')) {
             document.body.style.overflow = '';
         }
+        const previous = openerMap.get(modal);
+        if (previous && typeof previous.focus === 'function' && document.contains(previous)) {
+            previous.focus();
+        }
+        openerMap.delete(modal);
     };
 
     document.querySelectorAll('[data-open-modal]').forEach((trigger) => {
@@ -563,6 +679,8 @@ function initAppModals() {
             closeBtn.addEventListener('click', () => closeAppModal(modal));
         });
 
+        modal.addEventListener('keydown', (event) => trapModalTabKey(modal, event));
+
         modal.addEventListener('click', (event) => {
             if (event.target === modal) {
                 closeAppModal(modal);
@@ -586,7 +704,8 @@ function initAppModals() {
 }
 
 /**
- * Mengelola daftar input dinamis (tambah/hapus baris narahubung & FAQ pada Kelola Kontak).
+ * Mengelola daftar input dinamis (tambah/hapus baris narahubung & FAQ pada Kelola Pengaturan)
+ * lengkap dengan konfirmasi hapus, notifikasi toast, batas maksimal, dan validasi dinamis.
  */
 function initRepeaterLists() {
     document.querySelectorAll('[data-repeater]').forEach((container) => {
@@ -597,17 +716,51 @@ function initRepeaterLists() {
             return;
         }
 
+        const label = container.dataset.repeaterLabel || 'item';
+        const maxItems = parseInt(container.dataset.maxItems || '20', 10);
         let nextIndex = parseInt(container.dataset.nextIndex || String(list.children.length), 10);
+
+        const performRemove = (item, itemName) => {
+            item.remove();
+            const suffix = itemName ? ` "${itemName}"` : '';
+            showToast(
+                `${label}${suffix} dihapus dari daftar. Klik Simpan Semua Pengaturan untuk menerapkan perubahan.`,
+                'success',
+                `${label} Dihapus`,
+                4000
+            );
+        };
 
         const bindRemove = (item) => {
             item.querySelector('[data-repeater-remove]')?.addEventListener('click', () => {
-                item.remove();
+                const titleInput = item.querySelector('[data-repeater-title]');
+                const rawTitle = titleInput ? titleInput.value.trim() : '';
+                const shortTitle = rawTitle.length > 60 ? `${rawTitle.slice(0, 57)}...` : rawTitle;
+                const targetText = shortTitle ? `${label} "${shortTitle}"` : `baris ${label.toLowerCase()} ini`;
+
+                if (typeof window.openConfirmDialog === 'function') {
+                    window.openConfirmDialog({
+                        title: `Hapus ${label}`,
+                        message: `Apakah Anda yakin ingin menghapus ${targetText} dari daftar? Perubahan akan tersimpan permanen setelah Anda menekan Simpan Semua Pengaturan.`,
+                        label: `Ya, Hapus ${label}`,
+                        variant: 'danger',
+                        onConfirm: () => performRemove(item, shortTitle),
+                    });
+                } else {
+                    performRemove(item, shortTitle);
+                }
             });
         };
 
         list.querySelectorAll('[data-repeater-item]').forEach(bindRemove);
 
         addBtn.addEventListener('click', () => {
+            const currentCount = list.querySelectorAll('[data-repeater-item]').length;
+            if (maxItems > 0 && currentCount >= maxItems) {
+                showToast(`Maksimal ${maxItems} ${label.toLowerCase()} yang dapat ditambahkan.`, 'error');
+                return;
+            }
+
             const html = template.innerHTML.replaceAll('__INDEX__', String(nextIndex));
             nextIndex += 1;
 
@@ -618,7 +771,125 @@ function initRepeaterLists() {
 
             list.appendChild(newItem);
             bindRemove(newItem);
+            if (typeof window.bindFormValidationScope === 'function') {
+                window.bindFormValidationScope(newItem);
+            }
             newItem.querySelector('input, textarea')?.focus();
+        });
+    });
+}
+
+/**
+ * Memperbarui panel tabel (filter, reset, pagination) secara in-place tanpa memuat ulang halaman
+ * sehingga posisi scroll tetap berada di area tabel (tidak meloncat kembali ke atas).
+ */
+function initAsyncTablePanels() {
+    document.querySelectorAll('[data-async-table="1"]').forEach((panel) => {
+        const panelId = panel.id;
+        if (!panelId) {
+            return;
+        }
+
+        const exportKeys = (panel.dataset.exportKeys || '')
+            .split(',')
+            .map((k) => k.trim())
+            .filter(Boolean);
+
+        const syncExportLinks = (sourceUrl) => {
+            const parsed = new URL(sourceUrl, window.location.origin);
+            document.querySelectorAll('[data-sync-export="1"]').forEach((link) => {
+                const base = link.dataset.exportBase;
+                const format = link.dataset.exportFormat;
+                if (!base) return;
+                const nextUrl = new URL(base, window.location.origin);
+                exportKeys.forEach((key) => {
+                    const val = parsed.searchParams.get(key);
+                    if (val !== null && val !== '') {
+                        nextUrl.searchParams.set(key, val);
+                    }
+                });
+                if (format) {
+                    nextUrl.searchParams.set('format', format);
+                }
+                link.setAttribute('href', nextUrl.toString());
+            });
+        };
+
+        let activeController = null;
+
+        const loadPanelUrl = async (targetUrl) => {
+            if (activeController) {
+                activeController.abort();
+            }
+            activeController = new AbortController();
+            panel.classList.add('is-table-loading');
+            panel.setAttribute('aria-busy', 'true');
+
+            try {
+                const res = await fetch(targetUrl, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    signal: activeController.signal,
+                });
+
+                if (!res.ok) {
+                    window.location.href = targetUrl;
+                    return;
+                }
+
+                const html = await res.text();
+                const doc = new DOMParser().parseFromString(html, 'text/html');
+                const freshPanel = doc.getElementById(panelId);
+
+                if (!freshPanel) {
+                    window.location.href = targetUrl;
+                    return;
+                }
+
+                panel.innerHTML = freshPanel.innerHTML;
+                syncExportLinks(targetUrl);
+
+                const cleanHistoryUrl = new URL(targetUrl, window.location.origin);
+                cleanHistoryUrl.hash = '';
+                window.history.replaceState({}, '', cleanHistoryUrl.pathname + cleanHistoryUrl.search);
+            } catch (err) {
+                if (err && err.name === 'AbortError') {
+                    return;
+                }
+                window.location.href = targetUrl;
+            } finally {
+                panel.classList.remove('is-table-loading');
+                panel.removeAttribute('aria-busy');
+            }
+        };
+
+        panel.addEventListener('submit', (event) => {
+            const form = event.target.closest('form.filterbar');
+            if (!form) {
+                return;
+            }
+            event.preventDefault();
+            const baseAction = (form.getAttribute('action') || window.location.pathname).split('#')[0];
+            const url = new URL(baseAction, window.location.origin);
+            const params = new URLSearchParams();
+            new FormData(form).forEach((value, key) => {
+                const str = String(value).trim();
+                if (str !== '') {
+                    params.set(key, str);
+                }
+            });
+            url.search = params.toString();
+            loadPanelUrl(url.toString());
+        });
+
+        panel.addEventListener('click', (event) => {
+            const link = event.target.closest('.filterbar a, .group-tabs a, .admin-pagination a');
+            if (!link || !link.href) {
+                return;
+            }
+            event.preventDefault();
+            loadPanelUrl(link.href);
         });
     });
 }
@@ -630,11 +901,13 @@ document.addEventListener('DOMContentLoaded', () => {
     initAppModals();
     initRepeaterLists();
     initConfirmDialogs();
+    initRegisterOtp();
     initDoubleSubmitGuard();
     initOtpCountdowns();
     initPasswordToggles();
     initPreventPrefill();
     initSidebarToggle();
+    initAsyncTablePanels();
     initChangePasswordOtp();
     initPaymentSnap();
 });

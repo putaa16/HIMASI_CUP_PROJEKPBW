@@ -40,7 +40,7 @@ class FinanceReportService
         $query = Payment::with(['registration.competition', 'registration.user']);
 
         if ($request->filled('q')) {
-            $term = trim((string) $request->query('q'));
+            $term = addcslashes(trim((string) $request->query('q')), '%_\\');
             $query->where(function (Builder $subQuery) use ($term): void {
                 $subQuery->where('order_id', 'like', '%'.$term.'%')
                     ->orWhereHas('registration', function (Builder $registrationQuery) use ($term): void {
@@ -85,14 +85,23 @@ class FinanceReportService
             ->get()
             ->keyBy('competition_id');
 
-        return Competition::orderBy('name')
-            ->get(['id', 'name', 'fee'])
+        $competitionIdsWithPayments = $stats->keys()->all();
+
+        return Competition::withTrashed()
+            ->where(function (Builder $query) use ($competitionIdsWithPayments): void {
+                $query->whereNull('deleted_at');
+                if ($competitionIdsWithPayments !== []) {
+                    $query->orWhereIn('id', $competitionIdsWithPayments);
+                }
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'fee', 'deleted_at'])
             ->map(function (Competition $competition) use ($stats): object {
                 $row = $stats->get($competition->id);
 
                 return (object) [
                     'id' => $competition->id,
-                    'name' => $competition->name,
+                    'name' => $competition->trashed() ? $competition->name.' (Arsip)' : $competition->name,
                     'fee' => $competition->fee,
                     'lunas_count' => (int) ($row->lunas_count ?? 0),
                     'menunggu_count' => (int) ($row->menunggu_count ?? 0),

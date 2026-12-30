@@ -1,0 +1,278 @@
+/* ==========================================================================
+   Public Shell & Hero
+   ========================================================================== */
+.shell {
+  min-height: calc(100vh - 72px);
+}
+
+.content {
+  width: min(1180px, 100%);
+  margin: auto;
+  padding: 44px 24px 72px;
+}
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.page-head h1,
+.content > .page-head h2 {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font: 800 clamp(30px, 4.2vw, 44px)/1.08 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.035em;
+}
+
+.page-head p {
+  margin: 0;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Modern Architectural Hero */
+.home-intro {
+  position: relative;
+  overflow: hidden;
+  padding: 64px max(24px, calc((100% - 1132px) / 2)) 58px;
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(640px 380px at 88% 12%, rgba(43, 86, 181, 0.11), transparent 70%),
+    radial-gradient(420px 280px at 94% 82%, rgba(230, 57, 54, 0.09), transparent 68%),
+    linear-gradient(180deg, #ffffff 0%, #f5f8fe 100%);
+}
+
+.home-intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(43, 86, 181, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(43, 86, 181, 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.75) 0%, transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, rgba(0, 0, 0, 0.75) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.home-intro-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(290px, 390px);
+  gap: 44px;
+  align-items: center;
+  max-width: 1132px;
+  margin: auto;
+  animation: heroRise 0.45s ease-out both;
+}
+
+.event-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 6px 14px;
+  border: 1px solid var(--brand-border);
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: var(--shadow-xs);
+}
+
+.event-meta-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgba(230, 57, 54, 0.2);
+}
+
+.home-intro h1 {
+  max-width: 680px;
+  margin: 0;
+  color: var(--ink);
+  font: 800 clamp(40px, 5.8vw, 64px)/1.04 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.home-intro h1 .text-brand {
+  color: var(--brand);
+}
+
+.home-intro h1 .text-accent {
+  color: var(--accent);
+}
+
+.home-intro-copy {
+  max-width: 580px;
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1.65;
+}
+
+.home-intro-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+/* Hero Schedule & Identity Card */
+.event-date {
+  position: relative;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+
+.event-date::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--brand) 0%, var(--brand) 68%, var(--accent) 68%, var(--accent) 100%);
+}
+
+.event-card-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.event-card-logo {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  padding: 4px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.event-card-brand-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+.event-card-brand-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.event-date-grid {
+  display: grid;
+  gap: 14px;
+}
+
+.event-date-item {
+  padding: 13px 15px;
+  border-radius: 11px;
+  background: var(--ground);
+  border: 1px solid var(--line);
+}
+
+.event-date-item.is-accent {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.event-date span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.event-date-item.is-accent span {
+  color: var(--accent);
+}
+
+.event-date strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--ink);
+  font: 800 22px/1.2 'JetBrains Mono', 'Plus Jakarta Sans', monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Flow Steps Strip on Home */
+.flow-strip {
+  max-width: 1132px;
+  margin: 34px auto 0;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.flow-step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: var(--shadow-xs);
+}
+
+.flow-num {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font: 800 13px/1 'JetBrains Mono', monospace;
+  flex-shrink: 0;
+}
+
+.flow-step:last-child .flow-num {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.flow-step strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.25;
+}
+
+.flow-step small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}

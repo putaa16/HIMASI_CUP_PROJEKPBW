@@ -29,10 +29,18 @@
           <span>Tanggal acara</span>
           <strong>{{ $eventDate ? \Illuminate\Support\Carbon::parse($eventDate)->format('d/m/Y') : 'Belum diumumkan' }}</strong>
         </div>
-        @if($deadline)
+        @if(! empty($registrationOpen) || $deadline)
           <div class="event-date-item is-accent">
-            <span>Batas pendaftaran</span>
-            <strong>{{ \Illuminate\Support\Carbon::parse($deadline)->format('d/m/Y') }}</strong>
+            @if(! empty($registrationOpen) && $deadline)
+              <span>Periode pendaftaran</span>
+              <strong>{{ \Illuminate\Support\Carbon::parse($registrationOpen)->format('d/m/Y') }} – {{ \Illuminate\Support\Carbon::parse($deadline)->format('d/m/Y') }}</strong>
+            @elseif(! empty($registrationOpen))
+              <span>Buka pendaftaran</span>
+              <strong>{{ \Illuminate\Support\Carbon::parse($registrationOpen)->format('d/m/Y') }}</strong>
+            @else
+              <span>Batas pendaftaran</span>
+              <strong>{{ \Illuminate\Support\Carbon::parse($deadline)->format('d/m/Y') }}</strong>
+            @endif
           </div>
         @endif
       </div>

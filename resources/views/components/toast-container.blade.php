@@ -16,7 +16,7 @@
   @endif
 
   @if(session('error'))
-    <div class="toast toast-error" role="alert" data-toast="1" data-duration="3000">
+    <div class="toast toast-error" role="alert" data-toast="1" data-duration="5500">
       <div class="toast-icon" aria-hidden="true">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="10"/>

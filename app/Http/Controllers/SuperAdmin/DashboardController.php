@@ -11,8 +11,11 @@ use App\Models\Registration;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\ActivityLogService;
+use App\Services\ContactPageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 /**
@@ -20,7 +23,10 @@ use Illuminate\View\View;
  */
 class DashboardController extends Controller
 {
-    public function __construct(private readonly ActivityLogService $activityLogs) {}
+    public function __construct(
+        private readonly ActivityLogService $activityLogs,
+        private readonly ContactPageService $contactPage,
+    ) {}
 
     public function index(): View
     {
@@ -33,9 +39,18 @@ class DashboardController extends Controller
 
         $users = User::latest()->paginate(15);
         $logs = ActivityLog::with('user')->latest()->limit(10)->get();
-        $settings = Setting::getMany(['event_date', 'deadline', 'contacts', 'whatsapp_group']);
+        $settings = Setting::getMany(['registration_open', 'event_date', 'deadline', 'contacts', 'whatsapp_group']);
+        $contact = $this->contactPage->load();
+        $queueHealth = [
+            'stale_jobs' => Schema::hasTable('jobs')
+                ? DB::table('jobs')->where('created_at', '<=', now()->subMinutes(2)->timestamp)->count()
+                : 0,
+            'failed_jobs' => Schema::hasTable('failed_jobs')
+                ? DB::table('failed_jobs')->count()
+                : 0,
+        ];
 
-        return view('superadmin.dashboard', compact('counts', 'users', 'logs', 'settings'));
+        return view('superadmin.dashboard', compact('counts', 'users', 'logs', 'settings', 'contact', 'queueHealth'));
     }
 
     public function updateSettings(UpdateSettingsRequest $request): RedirectResponse
@@ -65,7 +80,7 @@ class DashboardController extends Controller
         $baseQuery = ActivityLog::with('user');
 
         if ($request->filled('q')) {
-            $term = trim((string) $request->query('q'));
+            $term = addcslashes(trim((string) $request->query('q')), '%_\\');
             $baseQuery->where(function ($subQuery) use ($term): void {
                 $subQuery->where('action', 'like', '%'.$term.'%')
                     ->orWhere('description', 'like', '%'.$term.'%')

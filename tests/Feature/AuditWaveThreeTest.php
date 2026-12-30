@@ -1,0 +1,201 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\Competition;
+use App\Models\Payment;
+use App\Models\Registration;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+class AuditWaveThreeTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    public function test_admin_pendaftar_has_accessible_filter_labels_and_reset_button(): void
+    {
+        $admin = $this->makeUser(UserRole::Admin->value);
+
+        $this->actingAs($admin)
+            ->get(route('pengelola.pendaftar'))
+            ->assertOk()
+            ->assertSee('aria-label="Filter cabang lomba"', false)
+            ->assertSee('aria-label="Filter status berkas"', false)
+            ->assertDontSee('>Reset</a>', false);
+
+        $this->actingAs($admin)
+            ->get(route('pengelola.pendaftar', ['status' => 'menunggu']))
+            ->assertOk()
+            ->assertSee('>Reset</a>', false)
+            ->assertDontSee('Unduh KTM')
+            ->assertDontSee('Unduh Karya');
+    }
+
+    public function test_superadmin_dashboard_warns_only_when_queue_has_stale_or_failed_jobs(): void
+    {
+        $superAdmin = $this->makeUser(UserRole::SuperAdmin->value);
+
+        DB::table('jobs')->delete();
+        DB::table('failed_jobs')->delete();
+
+        $this->actingAs($superAdmin)
+            ->get(route('dashboard.superadmin'))
+            ->assertOk()
+            ->assertDontSee('Perhatian Antrean OTP');
+
+        // Masukkan 1 job tertunda > 2 menit
+        DB::table('jobs')->insert([
+            'queue' => 'default',
+            'payload' => json_encode(['displayName' => 'App\\Jobs\\SendWhatsAppOtpJob']),
+            'attempts' => 0,
+            'reserved_at' => null,
+            'available_at' => now()->subMinutes(5)->timestamp,
+            'created_at' => now()->subMinutes(5)->timestamp,
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('dashboard.superadmin'))
+            ->assertOk()
+            ->assertSee('Perhatian Antrean OTP')
+            ->assertSee('php artisan queue:work');
+    }
+
+    public function test_legacy_settings_endpoint_validates_deadline_after_registration_open(): void
+    {
+        $superAdmin = $this->makeUser(UserRole::SuperAdmin->value);
+
+        $this->actingAs($superAdmin)
+            ->from(route('dashboard.superadmin'))
+            ->post(route('pengelola.settings'), [
+                'registration_open' => '2027-02-20',
+                'deadline' => '2027-02-10',
+            ])
+            ->assertRedirect(route('dashboard.superadmin'))
+            ->assertSessionHasErrors('deadline');
+    }
+
+    public function test_tagihan_status_hides_midtrans_jargon_and_localizes_429_error(): void
+    {
+        $peserta = $this->makeUser(UserRole::Peserta->value);
+        $comp = Competition::firstOrFail();
+        $reg = Registration::create([
+            'user_id' => $peserta->id,
+            'competition_id' => $comp->id,
+            'file_status' => 'menunggu',
+        ]);
+        Payment::create([
+            'registration_id' => $reg->id,
+            'order_id' => 'HC-TAGIHAN-'.Str::upper(Str::random(6)),
+            'amount' => $comp->fee,
+            'status' => 'menunggu',
+            'expires_at' => now()->addHours(24),
+        ]);
+
+        // Halaman tagihan & respon status tidak menampilkan kata Midtrans / pending mentah
+        $this->actingAs($peserta)
+            ->get(route('peserta.tagihan', $reg))
+            ->assertOk()
+            ->assertDontSee('Midtrans')
+            ->assertSee('Kembali ke Riwayat');
+
+        $statusRes = $this->actingAs($peserta)
+            ->getJson(route('peserta.status', $reg))
+            ->assertOk();
+        $this->assertStringNotContainsString('Midtrans', (string) $statusRes->json('message'));
+        $this->assertStringNotContainsString('pending', strtolower((string) $statusRes->json('message')));
+    }
+
+    public function test_peserta_tagihan_is_view_only_and_wa_group_unlocks_only_after_verification(): void
+    {
+        Storage::fake('local');
+
+        $peserta = $this->makeUser(UserRole::Peserta->value);
+        $admin = $this->makeUser(UserRole::Admin->value);
+        $comp = Competition::create([
+            'name' => 'Lomba Gate WA',
+            'slug' => 'lomba-gate-wa-'.Str::lower(Str::random(6)),
+            'min_members' => 1,
+            'max_members' => 1,
+            'fee' => 20000,
+            'whatsapp_group_link' => 'https://chat.whatsapp.com/VerifiedOnlyGroup123',
+            'active' => true,
+        ]);
+
+        $reg = Registration::create([
+            'user_id' => $peserta->id,
+            'competition_id' => $comp->id,
+            'file_status' => 'menunggu',
+        ]);
+        $ktmPath = 'ktm/view-only-'.Str::random(6).'.pdf';
+        Storage::disk('local')->put($ktmPath, '%PDF-1.4 test');
+        $member = $reg->members()->create([
+            'name' => 'Peserta View Only',
+            'ktm_path' => $ktmPath,
+        ]);
+        Payment::create([
+            'registration_id' => $reg->id,
+            'order_id' => 'HC-GATE-'.Str::upper(Str::random(6)),
+            'amount' => $comp->fee,
+            'status' => 'lunas',
+            'paid_at' => now(),
+        ]);
+
+        // 1. Halaman tagihan tidak menampilkan tombol Unduh dan menahan link WA saat berkas masih menunggu
+        $this->actingAs($peserta)
+            ->get(route('peserta.tagihan', $reg))
+            ->assertOk()
+            ->assertSee('Lihat')
+            ->assertDontSee('>Unduh</a>', false)
+            ->assertSee('Menunggu Verifikasi Admin')
+            ->assertDontSee($comp->whatsapp_group_link);
+
+        // 2. Endpoint berkas memaksa inline preview untuk peserta (bukan attachment), sedangkan admin tetap bisa unduh
+        $pesertaFileRes = $this->actingAs($peserta)
+            ->get(route('peserta.berkas', [$reg, $member->id]))
+            ->assertOk();
+        $this->assertStringContainsString('inline', strtolower((string) $pesertaFileRes->headers->get('Content-Disposition')));
+        $this->assertSame('nosniff', $pesertaFileRes->headers->get('X-Content-Type-Options'));
+
+        $adminFileRes = $this->actingAs($admin)
+            ->get(route('peserta.berkas', [$reg, $member->id]))
+            ->assertOk();
+        $this->assertStringContainsString('attachment', strtolower((string) $adminFileRes->headers->get('Content-Disposition')));
+
+        // 3. Saat berkas ditolak, link WA tetap disembunyikan
+        $reg->update(['file_status' => 'ditolak', 'note' => 'KTM buram']);
+        $this->actingAs($peserta)
+            ->get(route('peserta.tagihan', $reg))
+            ->assertOk()
+            ->assertSee('Perbaiki &amp; Unggah Ulang Berkas', false)
+            ->assertDontSee($comp->whatsapp_group_link);
+
+        // 4. Saat berkas disetujui, tombol Bergabung ke Grup WhatsApp terbuka
+        $reg->update(['file_status' => 'disetujui', 'note' => null]);
+        $this->actingAs($peserta)
+            ->get(route('peserta.tagihan', $reg))
+            ->assertOk()
+            ->assertSee('Bergabung ke Grup WhatsApp')
+            ->assertSee($comp->whatsapp_group_link);
+    }
+
+    private function makeUser(string $role): User
+    {
+        $user = new User;
+        $user->fill([
+            'name' => 'Wave3 '.Str::random(4),
+            'phone' => '62817'.random_int(10000000, 99999999),
+            'username' => 'w3_'.Str::lower(Str::random(8)),
+            'password' => 'Password123',
+        ]);
+        $user->role = $role;
+        $user->is_active = true;
+        $user->save();
+
+        return $user;
+    }
+}

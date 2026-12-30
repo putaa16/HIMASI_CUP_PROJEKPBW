@@ -34,7 +34,7 @@ class FinanceController extends Controller
             'lunas_total' => (clone $filteredQuery)->where('status', PaymentStatus::Lunas->value)->sum('amount'),
         ];
 
-        $payments = $filteredQuery->latest()->paginate(15)->withQueryString();
+        $payments = $filteredQuery->latest()->paginate(15)->withQueryString()->fragment('daftar-transaksi');
 
         return view('bendahara.index', compact(
             'counts',

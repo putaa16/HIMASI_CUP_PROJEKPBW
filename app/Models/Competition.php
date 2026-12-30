@@ -3,14 +3,18 @@
 namespace App\Models;
 
 use App\Support\Aturan;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Model cabang perlombaan HIMASI-Cup (tabel `competitions`).
  */
 class Competition extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'name',
         'slug',
@@ -42,6 +46,13 @@ class Competition extends Model
         return $this->hasMany(Registration::class);
     }
 
+    public function scopeWithOccupiedQuotaCount(Builder $query): Builder
+    {
+        return $query->withCount([
+            'registrations as occupied_quota_count' => fn (Builder $registrations) => $registrations->occupyingQuota(),
+        ]);
+    }
+
     /**
      * Shortcut kompatibel untuk membaca pengaturan global acara (mendelegasikan ke Model Setting).
      */
@@ -68,8 +79,8 @@ class Competition extends Model
             ->occupyingQuota()
             ->count();
 
-        $tanggalMulai = $this->registration_start?->toDateString();
-        $tanggalBatas = $this->registration_end?->toDateString() ?: Setting::getValue('deadline');
+        $tanggalMulai = Setting::getValue('registration_open');
+        $tanggalBatas = Setting::getValue('deadline');
 
         return Aturan::tolak(
             (bool) $this->active,

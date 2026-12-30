@@ -28,7 +28,7 @@ class RegistrationController extends Controller
     public function form(Competition $lomba): View|RedirectResponse
     {
         if ($alasan = $lomba->alasanTutup()) {
-            return redirect()->route('lomba.show', $lomba)->with('ok', $alasan);
+            return redirect()->route('lomba.show', $lomba)->with('error', $alasan);
         }
 
         return view('peserta.pendaftaran-form', compact('lomba'));
@@ -76,12 +76,16 @@ class RegistrationController extends Controller
                     ]);
                 }
 
+                $isFree = (int) $competition->fee <= 0;
+
                 Payment::create([
                     'registration_id' => $registration->id,
                     'order_id' => 'HC-'.now()->format('YmdHis').'-'.str_pad((string) $registration->id, 5, '0', STR_PAD_LEFT),
-                    'amount' => $competition->fee,
-                    'status' => PaymentStatus::Menunggu->value,
-                    'expires_at' => now()->addHours(24),
+                    'amount' => (int) $competition->fee,
+                    'status' => $isFree ? PaymentStatus::Lunas->value : PaymentStatus::Menunggu->value,
+                    'payment_type' => $isFree ? 'gratis' : null,
+                    'paid_at' => $isFree ? now() : null,
+                    'expires_at' => $isFree ? null : now()->addHours(24),
                 ]);
 
                 $this->activityLogs->record(
@@ -99,8 +103,12 @@ class RegistrationController extends Controller
             throw $e;
         }
 
+        $okMessage = (int) $lomba->fee <= 0
+            ? 'Pendaftaran lomba gratis berhasil dikirim dan langsung berstatus lunas.'
+            : 'Pendaftaran terkirim. Lanjutkan pembayaran dalam 24 jam.';
+
         return redirect()->route('peserta.tagihan', $registration->id)
-            ->with('ok', 'Pendaftaran terkirim. Lanjutkan pembayaran dalam 24 jam.');
+            ->with('ok', $okMessage);
     }
 
     public function riwayat(Request $request): View

@@ -1,0 +1,164 @@
+/* ==========================================================================
+   Alerts, Cards & Panels
+   ========================================================================== */
+.notice {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--brand-border);
+  border-left: 4px solid var(--brand);
+  border-radius: var(--radius-sm);
+  background: var(--brand-soft);
+  color: var(--brand-deep);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+
+.notice.error {
+  border-color: var(--danger-border);
+  border-left-color: var(--accent);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.notice.success {
+  border-color: var(--success-border);
+  border-left-color: var(--success);
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.grid,
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.cards-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cards-auto {
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+}
+
+.card,
+.panel,
+.metric {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.card {
+  padding: 22px;
+}
+
+.panel {
+  padding: 24px 26px;
+}
+
+.panel h2 {
+  margin: 0 0 16px;
+  color: var(--ink);
+  font: 800 18.5px/1.25 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.metric {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+  padding: 18px 20px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.metric::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--brand);
+}
+
+.metric--success::before {
+  background: var(--success);
+}
+
+.metric--warning::before {
+  background: var(--warning);
+}
+
+.metric--danger::before {
+  background: var(--accent);
+}
+
+.metric:hover {
+  transform: translateY(-2px);
+  border-color: var(--brand-border);
+  box-shadow: var(--shadow-md);
+}
+
+.metric-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.metric-label {
+  display: block;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.metric-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  color: var(--brand);
+  flex-shrink: 0;
+}
+
+.metric--success .metric-icon {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.metric--warning .metric-icon {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.metric--danger .metric-icon {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.metric-value,
+.metric strong {
+  display: block;
+  color: var(--ink);
+  font: 800 clamp(24px, 2.4vw, 31px)/1.15 'Plus Jakarta Sans', sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.metric-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}

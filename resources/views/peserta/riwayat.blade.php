@@ -11,7 +11,9 @@
   </div>
 
   @forelse($daftar as $item)
-    @php($payStatus = $item->latestPaymentStatus())
+    @php
+      $payStatus = $item->latestPaymentStatus();
+    @endphp
     <article class="competition-row history-card">
       <div class="competition-icon">{{ strtoupper(substr($item->competition->name, 0, 2)) }}</div>
       <div>

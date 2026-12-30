@@ -3,29 +3,30 @@
     <tr>
       <th>Nama</th>
       <th>Username &amp; WA</th>
-      <th>Peran</th>
-      <th>Status</th>
-      <th>Aksi</th>
+      <th class="col-nowrap">Peran</th>
+      <th class="col-status">Status</th>
+      <th class="col-actions">Aksi</th>
     </tr>
   </thead>
   <tbody>
     @forelse($users as $user)
       <tr>
-        <td><strong>{{ $user->name }}</strong></td>
+        <td><span class="cell-title">{{ $user->name }}</span></td>
         <td>
-          {{ $user->username }}<br>
-          <small style="color:var(--muted)">{{ $user->phone }}</small>
+          <span class="cell-title cell-mono" style="font-size:13px">{{ $user->username }}</span>
+          <span class="cell-sub table-num">{{ $user->phone }}</span>
         </td>
-        <td>{{ $user->roleEnum()->label() }}</td>
-        <td>
+        <td class="col-nowrap">
+          <span class="role-pill-inline">{{ $user->roleEnum()->label() }}</span>
+        </td>
+        <td class="col-status">
           <x-status-badge :status="$user->is_active ? 'aktif' : 'nonaktif'" />
         </td>
-        <td>
+        <td class="col-actions">
           <div class="table-actions">
             <button
               type="button"
-              class="btn-outline"
-              style="min-height:36px;padding:6px 12px"
+              class="btn-outline table-btn"
               data-open-edit-user="1"
               data-action="{{ route('pengelola.pengguna.update', $user) }}"
               data-name="{{ $user->name }}"
@@ -46,7 +47,7 @@
                 data-confirm-variant="{{ $user->is_active ? 'danger' : 'primary' }}"
               >
                 @csrf
-                <button type="submit" class="btn-outline" style="min-height:36px;padding:6px 12px">
+                <button type="submit" class="btn-outline table-btn">
                   {{ $user->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                 </button>
               </form>
@@ -60,7 +61,7 @@
                   data-confirm-variant="danger"
                 >
                   @csrf @method('DELETE')
-                  <button type="submit" class="btn-danger confirm-delete" style="min-height:36px;padding:6px 12px">Hapus</button>
+                  <button type="submit" class="btn-danger confirm-delete table-btn">Hapus</button>
                 </form>
               @endif
             @endif
@@ -68,8 +69,8 @@
         </td>
       </tr>
     @empty
-      <tr><td colspan="5">{{ $emptyText ?? 'Belum ada pengguna.' }}</td></tr>
+      <tr><td colspan="5" class="table-empty">{{ $emptyText ?? 'Belum ada pengguna.' }}</td></tr>
     @endforelse
   </tbody>
 </x-table-wrapper>
-<div style="margin-top:14px">{{ $users->links() }}</div>
+<div class="admin-pagination">{{ $users->links() }}</div>

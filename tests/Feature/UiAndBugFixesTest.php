@@ -274,17 +274,40 @@ class UiAndBugFixesTest extends TestCase
         // Hanya super admin yang boleh mengelola halaman kontak
         $this->actingAs($admin)->get(route('pengelola.kontak'))->assertForbidden();
 
-        // Super admin membuka halaman editor
+        // Super admin membuka halaman Kelola Pengaturan terpadu
         $this->actingAs($superAdmin)
             ->get(route('pengelola.kontak'))
             ->assertOk()
-            ->assertSee('Kelola Kontak &amp; FAQ', false)
+            ->assertSee('Kelola Pengaturan')
+            ->assertSee('Jadwal Acara &amp; Grup WhatsApp Global', false)
+            ->assertSee('data-repeater-label="Narahubung"', false)
+            ->assertSee('data-repeater-label="FAQ"', false)
             ->assertSee('+ Tambah Narahubung')
             ->assertSee('+ Tambah FAQ');
 
-        // Super admin memperbarui konten kontak & FAQ
+        // Validasi CP & FAQ: nomor WA tidak valid dan pasangan FAQ tidak lengkap harus ditolak
+        $this->actingAs($superAdmin)
+            ->from(route('pengelola.kontak'))
+            ->put(route('pengelola.kontak.update'), [
+                'people' => [
+                    ['role' => 'Humas', 'name' => 'Raka', 'phone' => '021-555-1234'],
+                ],
+                'faqs' => [
+                    ['question' => 'Bagaimana cara daftar?', 'answer' => ''],
+                ],
+            ])
+            ->assertRedirect(route('pengelola.kontak'))
+            ->assertSessionHasErrors([
+                'people.0.phone' => 'Nomor WhatsApp narahubung tidak valid (contoh: 0812-9000-1001).',
+                'faqs.0.answer' => 'Jawaban FAQ wajib diisi.',
+            ]);
+
+        // Super admin memperbarui pengaturan acara + konten kontak & FAQ sekaligus
         $this->actingAs($superAdmin)
             ->put(route('pengelola.kontak.update'), [
+                'event_date' => '2027-02-15',
+                'deadline' => '2027-02-05',
+                'whatsapp_group' => 'https://chat.whatsapp.com/HIMASICupTerpadu',
                 'intro' => 'Hubungi panitia resmi HIMASI-Cup kapan saja.',
                 'location' => 'Gedung Lab Sistem Informasi Lt. 3',
                 'email' => 'panitia@himasicup.id',
@@ -301,10 +324,23 @@ class UiAndBugFixesTest extends TestCase
             ->assertRedirect(route('pengelola.kontak'))
             ->assertSessionHas('ok');
 
+        $this->assertDatabaseHas('settings', ['key' => 'event_date', 'value' => '2027-02-15']);
+        $this->assertDatabaseHas('settings', ['key' => 'deadline', 'value' => '2027-02-05']);
+        $this->assertDatabaseHas('settings', ['key' => 'whatsapp_group', 'value' => 'https://chat.whatsapp.com/HIMASICupTerpadu']);
+
         $this->assertDatabaseHas('activity_logs', [
             'user_id' => $superAdmin->id,
-            'action' => 'Memperbarui halaman Contact Person & FAQ',
+            'action' => 'Memperbarui pengaturan acara & halaman kontak',
         ]);
+
+        // Dashboard Pengawasan menampilkan ringkasan pengaturan (tanpa form duplikat)
+        $this->actingAs($superAdmin)
+            ->get(route('dashboard.superadmin'))
+            ->assertOk()
+            ->assertSee('Ringkasan pengaturan acara')
+            ->assertSee('2 narahubung')
+            ->assertSee('1 FAQ')
+            ->assertDontSee('Kontak panitia (ringkasan)');
 
         // Perubahan langsung tampil pada halaman publik /kontak
         $this->get(route('kontak'))

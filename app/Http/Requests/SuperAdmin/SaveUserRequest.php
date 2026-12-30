@@ -33,7 +33,7 @@ class SaveUserRequest extends FormRequest
         $user = $this->route('user');
 
         return [
-            'name' => ['required', 'string', 'max:100'],
+            'name' => ['required', 'string', 'min:2', 'max:100'],
             'institution' => ['nullable', 'string', 'max:120'],
             'phone' => ['required', 'string', 'max:16', 'unique:users,phone,'.($user?->id ?? 'NULL')],
             'username' => ['required', 'regex:/^[A-Za-z0-9_]{4,30}$/', 'unique:users,username,'.($user?->id ?? 'NULL')],

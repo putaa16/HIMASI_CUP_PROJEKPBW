@@ -149,11 +149,21 @@ class StageOneStabilizationTest extends TestCase
         $this->assertIsArray($payment->gateway_payload);
         $originalPaidAt = $payment->paid_at->toIso8601String();
 
-        // Link grup WA muncul di halaman tagihan peserta setelah lunas
+        // Sebelum berkas diverifikasi admin, tombol WA masih terkunci dan link WA tidak bocor
+        $waUrl = $registration->competition->whatsappGroupUrl();
         $this->actingAs($peserta)
             ->get(route('peserta.tagihan', $registration))
             ->assertOk()
-            ->assertSee('Bergabung ke Grup WhatsApp');
+            ->assertSee('Menunggu Verifikasi Admin')
+            ->assertDontSee($waUrl);
+
+        // Setelah berkas disetujui admin, link grup WA muncul di halaman tagihan peserta
+        $registration->update(['file_status' => 'disetujui']);
+        $this->actingAs($peserta)
+            ->get(route('peserta.tagihan', $registration))
+            ->assertOk()
+            ->assertSee('Bergabung ke Grup WhatsApp')
+            ->assertSee($waUrl);
 
         // 4. Replay cancel pada transaksi yang sudah lunas -> tetap lunas (idempoten)
         $this->postJson(route('midtrans.webhook'), [

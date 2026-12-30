@@ -70,6 +70,17 @@ class PaymentController extends Controller
             return $this->respondAlreadyPaid($request, $registration);
         }
 
+        if ((int) $payment->amount <= 0) {
+            $payment->update([
+                'status' => PaymentStatus::Lunas->value,
+                'payment_type' => 'gratis',
+                'paid_at' => now(),
+                'expires_at' => null,
+            ]);
+
+            return $this->respondAlreadyPaid($request, $registration);
+        }
+
         $snap = $this->midtrans->createSnapTransaction($registration, $payment, $request->user());
 
         if ($snap['ok']) {
@@ -92,7 +103,7 @@ class PaymentController extends Controller
                 ], 422);
             }
 
-            return redirect()->route('peserta.tagihan', $registration)->with('ok', $snap['message']);
+            return redirect()->route('peserta.tagihan', $registration)->with('error', $snap['message']);
         }
 
         if ($request->expectsJson()) {
@@ -137,7 +148,7 @@ class PaymentController extends Controller
             PaymentStatus::Lunas->value => 'Pembayaran berhasil dikonfirmasi lunas.',
             PaymentStatus::Kedaluwarsa->value => 'Tagihan telah kedaluwarsa. Klik Bayar Ulang untuk membuat tagihan baru.',
             PaymentStatus::Gagal->value => 'Pembayaran gagal atau dibatalkan. Klik Bayar Ulang untuk mencoba lagi.',
-            default => $syncNote ?: 'Masih menunggu pembayaran diselesaikan di Midtrans.',
+            default => $syncNote ?: 'Pembayaran masih menunggu diselesaikan. Klik Bayar Sekarang untuk memilih metode pembayaran.',
         };
 
         return $this->jsonNoCache([

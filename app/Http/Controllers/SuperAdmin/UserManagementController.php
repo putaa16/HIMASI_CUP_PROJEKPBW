@@ -10,6 +10,7 @@ use App\Services\ActivityLogService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -55,8 +56,13 @@ class UserManagementController extends Controller
 
     public function toggle(Request $request, User $user): RedirectResponse
     {
-        abort_if($user->id === $request->user()->id, 422, 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
-        abort_if($user->role === UserRole::SuperAdmin->value, 422, 'Akun Super Admin tidak dapat dinonaktifkan.');
+        if ($user->id === $request->user()->id) {
+            return back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
+        }
+
+        if ($user->role === UserRole::SuperAdmin->value) {
+            return back()->with('error', 'Akun Super Admin tidak dapat dinonaktifkan.');
+        }
 
         $user->is_active = ! $user->is_active;
         $user->save();
@@ -78,12 +84,13 @@ class UserManagementController extends Controller
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
-        abort_if($user->role === UserRole::SuperAdmin->value, 422, 'Super Admin utama tidak dapat dihapus.');
-        abort_if(
-            $user->registrations()->exists(),
-            422,
-            'Pengguna sudah memiliki data pendaftaran. Nonaktifkan akun sebagai gantinya.'
-        );
+        if ($user->role === UserRole::SuperAdmin->value) {
+            return back()->with('error', 'Super Admin utama tidak dapat dihapus.');
+        }
+
+        if ($user->registrations()->exists()) {
+            return back()->with('error', 'Pengguna sudah memiliki data pendaftaran. Nonaktifkan akun sebagai gantinya.');
+        }
 
         $username = $user->username;
         $user->delete();
@@ -111,6 +118,10 @@ class UserManagementController extends Controller
         }
 
         $target = $user ?? new User;
+        $isExisting = $target->exists;
+        $passwordChanged = ! empty($data['password']);
+        $roleChanged = $isExisting && $target->role !== $data['role'];
+
         $target->fill([
             'name' => $data['name'],
             'institution' => $data['institution'] ?? null,
@@ -118,15 +129,21 @@ class UserManagementController extends Controller
             'username' => $data['username'],
         ]);
 
-        if (! empty($data['password'])) {
+        if ($passwordChanged) {
             $target->password = $data['password'];
         }
 
         $target->role = $data['role'];
-        if (! $target->exists) {
+        if (! $isExisting) {
             $target->is_active = true;
+        } elseif ($passwordChanged || $roleChanged) {
+            $target->remember_token = Str::random(60);
         }
         $target->save();
+
+        if ($isExisting && ($passwordChanged || $roleChanged) && $target->id !== $request->user()->id) {
+            DB::table('sessions')->where('user_id', $target->id)->delete();
+        }
 
         $this->activityLogs->record(
             $user ? 'Memperbarui pengguna' : 'Menambah pengguna',

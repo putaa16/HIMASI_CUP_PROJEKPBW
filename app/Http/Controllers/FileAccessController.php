@@ -41,8 +41,14 @@ class FileAccessController extends Controller
             abort(404, 'Berkas tidak ditemukan.');
         }
 
-        if ($request->boolean('preview')) {
-            return Storage::disk('local')->response($path);
+        // Peserta hanya diizinkan melihat berkas secara langsung (pratinjau inline), bukan mengunduh.
+        $isPeserta = $user->role === UserRole::Peserta->value;
+
+        if ($isPeserta || $request->boolean('preview')) {
+            return Storage::disk('local')->response($path, null, [
+                'X-Content-Type-Options' => 'nosniff',
+                'Content-Security-Policy' => "default-src 'none'; sandbox",
+            ]);
         }
 
         return Storage::disk('local')->download($path);

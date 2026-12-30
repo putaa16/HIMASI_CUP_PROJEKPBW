@@ -1,0 +1,61 @@
+/* ==========================================================================
+   Error Pages
+   ========================================================================== */
+.error-page {
+  display: grid;
+  min-height: calc(100vh - 160px);
+  place-items: center;
+  padding: 36px 20px;
+}
+
+.error-card {
+  position: relative;
+  overflow: hidden;
+  width: min(100%, 540px);
+  padding: 36px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  text-align: left;
+}
+
+.error-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--brand) 0%, var(--brand) 65%, var(--accent) 65%, var(--accent) 100%);
+}
+
+.error-code {
+  display: inline-block;
+  margin-bottom: 12px;
+  padding: 5px 11px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 800 12.5px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.06em;
+}
+
+.error-card h1 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font: 800 clamp(26px, 4vw, 36px)/1.12 'Plus Jakarta Sans', sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.error-card p {
+  margin: 0 0 24px;
+  color: var(--muted);
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}

@@ -149,6 +149,7 @@ class CompetitionController extends Controller
     private function saveCompetition(SaveCompetitionRequest $request, ?Competition $lomba = null): RedirectResponse
     {
         $data = $request->validated();
+        unset($data['fee_type']);
         $data['registration_start'] = null;
         $data['registration_end'] = null;
         $data['needs_artwork'] = $request->boolean('needs_artwork');

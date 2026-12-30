@@ -1,6 +1,15 @@
 @extends('layouts.app')
 @php
   $isEdit = $lomba !== null;
+  $initialFeeRaw = old('fee', $lomba?->fee);
+  $initialFeeDigits = preg_replace('/\D+/', '', (string) ($initialFeeRaw ?? ''));
+  $feeType = old('fee_type');
+  if (! in_array($feeType, ['gratis', 'berbayar'], true)) {
+    $feeType = ($isEdit && (int) ($lomba->fee ?? 0) === 0) ? 'gratis' : 'berbayar';
+  }
+  $initialPaidDisplay = ($feeType === 'berbayar' && $initialFeeDigits !== '' && (int) $initialFeeDigits > 0)
+    ? $initialFeeDigits
+    : '';
   $globalOpenLabel = filled($globalSchedule['registration_open'] ?? null)
     ? \Illuminate\Support\Carbon::parse($globalSchedule['registration_open'])->format('d/m/Y')
     : 'Langsung dibuka';
@@ -65,17 +74,42 @@
     </div>
 
     <div class="field">
-      <label for="lomba-fee">Biaya Pendaftaran (Rp)</label>
-      <input id="lomba-fee" type="text" inputmode="numeric" value="{{ old('fee', $lomba?->fee ?? 0) }}" aria-describedby="lomba-fee-hint" required>
-      <input id="lomba-fee-value" type="hidden" name="fee" value="{{ old('fee', $lomba?->fee ?? 0) }}">
-      <p id="lomba-fee-hint" class="field-hint">Pemisah ribuan akan ditambahkan otomatis.</p>
-      @error('fee')<p class="salah">{{ $message }}</p>@enderror
+      <label>Jenis Biaya Pendaftaran</label>
+      <div class="fee-mode-toggle" role="radiogroup" aria-label="Jenis biaya pendaftaran">
+        <label class="fee-mode-option {{ $feeType === 'berbayar' ? 'is-active' : '' }}">
+          <input type="radio" name="fee_type" value="berbayar" @checked($feeType === 'berbayar')>
+          <span>Berbayar</span>
+        </label>
+        <label class="fee-mode-option {{ $feeType === 'gratis' ? 'is-active' : '' }}">
+          <input type="radio" name="fee_type" value="gratis" @checked($feeType === 'gratis')>
+          <span>Gratis (Rp0)</span>
+        </label>
+      </div>
+      <p class="field-hint">Pilih <strong>Gratis</strong> jika bebas biaya, atau <strong>Berbayar</strong> untuk mengisi nominal.</p>
+      @error('fee_type')<p class="salah">{{ $message }}</p>@enderror
     </div>
 
     <div class="field">
-      <label for="lomba-quota">Kuota (kosongkan jika tanpa batas)</label>
-      <input id="lomba-quota" type="number" name="quota" value="{{ old('quota', $lomba?->quota) }}" min="1" placeholder="Tanpa batas">
-      @error('quota')<p class="salah">{{ $message }}</p>@enderror
+      <label for="lomba-fee">Nominal Biaya Pendaftaran (Rp)</label>
+      <div id="lomba-fee-paid-wrap" @if($feeType === 'gratis') hidden @endif>
+        <input
+          id="lomba-fee"
+          type="text"
+          inputmode="numeric"
+          value="{{ $initialPaidDisplay }}"
+          placeholder="Contoh: 25.000"
+          aria-describedby="lomba-fee-hint"
+          data-required-msg="Nominal biaya pendaftaran wajib diisi untuk lomba berbayar."
+          @if($feeType === 'gratis') disabled @else required @endif
+        >
+        <p id="lomba-fee-hint" class="field-hint">Wajib diisi minimal Rp1. Pemisah ribuan ditambahkan otomatis.</p>
+      </div>
+      <div id="lomba-fee-free-box" class="fee-free-box" @if($feeType !== 'gratis') hidden @endif>
+        <strong>Rp0 — Gratis</strong>
+        <span>Peserta langsung tercatat lunas tanpa proses pembayaran.</span>
+      </div>
+      <input id="lomba-fee-value" type="hidden" name="fee" value="{{ $feeType === 'gratis' ? 0 : $initialPaidDisplay }}">
+      @error('fee')<p class="salah">{{ $message }}</p>@enderror
     </div>
 
     <div class="field">
@@ -88,6 +122,12 @@
       <label for="lomba-max">Maksimum Peserta per Pendaftaran</label>
       <input id="lomba-max" type="number" name="max_members" value="{{ old('max_members', $lomba?->max_members ?? 1) }}" min="1" max="12" required>
       @error('max_members')<p class="salah">{{ $message }}</p>@enderror
+    </div>
+
+    <div class="field full">
+      <label for="lomba-quota">Kuota Maksimal (kosongkan jika tanpa batas)</label>
+      <input id="lomba-quota" type="number" name="quota" value="{{ old('quota', $lomba?->quota) }}" min="1" placeholder="Tanpa batas">
+      @error('quota')<p class="salah">{{ $message }}</p>@enderror
     </div>
 
     <div class="field full">
@@ -161,19 +201,53 @@
   (() => {
     const feeInput = document.getElementById('lomba-fee');
     const feeValue = document.getElementById('lomba-fee-value');
+    const paidWrap = document.getElementById('lomba-fee-paid-wrap');
+    const freeBox = document.getElementById('lomba-fee-free-box');
+    const modeRadios = Array.from(document.querySelectorAll('input[name="fee_type"]'));
 
-    if (!feeInput || !feeValue) {
+    if (!feeInput || !feeValue || modeRadios.length === 0) {
       return;
     }
+
+    let lastPaidDigits = feeInput.value.replace(/\D/g, '');
+    if (Number(lastPaidDigits) <= 0) {
+      lastPaidDigits = '';
+    }
+
+    const currentMode = () => modeRadios.find((radio) => radio.checked)?.value || 'berbayar';
+
+    const validatePaidFee = (digits) => {
+      if (currentMode() !== 'berbayar') {
+        feeInput.setCustomValidity('');
+        return;
+      }
+
+      if (digits === '') {
+        feeInput.setCustomValidity('Nominal biaya pendaftaran wajib diisi untuk lomba berbayar.');
+      } else if (Number(digits) < 1) {
+        feeInput.setCustomValidity('Nominal biaya pendaftaran untuk lomba berbayar minimal Rp1.');
+      } else {
+        feeInput.setCustomValidity('');
+      }
+    };
 
     const formatFee = () => {
       const cursor = feeInput.selectionStart ?? feeInput.value.length;
       const digitsBeforeCursor = feeInput.value.slice(0, cursor).replace(/\D/g, '').length;
-      const digits = feeInput.value.replace(/\D/g, '');
-      const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      const rawDigits = feeInput.value.replace(/\D/g, '');
+      const normalizedDigits = rawDigits.replace(/^0+(?=\d)/, '');
+      const formatted = normalizedDigits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
       feeInput.value = formatted;
-      feeValue.value = digits;
+
+      if (currentMode() === 'berbayar') {
+        feeValue.value = normalizedDigits;
+        if (Number(normalizedDigits) > 0) {
+          lastPaidDigits = normalizedDigits;
+        }
+      }
+
+      validatePaidFee(normalizedDigits);
 
       if (document.activeElement === feeInput) {
         let position = 0;
@@ -188,8 +262,41 @@
       }
     };
 
+    const syncFeeMode = () => {
+      const isFree = currentMode() === 'gratis';
+
+      modeRadios.forEach((radio) => {
+        radio.closest('.fee-mode-option')?.classList.toggle('is-active', radio.checked);
+      });
+
+      if (isFree) {
+        const currentDigits = feeInput.value.replace(/\D/g, '');
+        if (Number(currentDigits) > 0) {
+          lastPaidDigits = currentDigits;
+        }
+
+        if (paidWrap) paidWrap.hidden = true;
+        if (freeBox) freeBox.hidden = false;
+        feeInput.disabled = true;
+        feeInput.required = false;
+        feeInput.setCustomValidity('');
+        feeValue.value = '0';
+      } else {
+        if (paidWrap) paidWrap.hidden = false;
+        if (freeBox) freeBox.hidden = true;
+        feeInput.disabled = false;
+        feeInput.required = true;
+        if (feeInput.value.replace(/\D/g, '') === '' || Number(feeInput.value.replace(/\D/g, '')) <= 0) {
+          feeInput.value = lastPaidDigits;
+        }
+        formatFee();
+      }
+    };
+
     feeInput.addEventListener('input', formatFee);
-    formatFee();
+    modeRadios.forEach((radio) => radio.addEventListener('change', syncFeeMode));
+
+    syncFeeMode();
   })();
 </script>
 @endsection

@@ -283,6 +283,81 @@ class AuditWaveThreeTest extends TestCase
         $this->assertSame($newEmail, $created->fresh()->email);
     }
 
+    public function test_admin_competition_fee_mode_supports_gratis_zero_and_requires_nominal_for_berbayar(): void
+    {
+        $admin = $this->makeUser(UserRole::Admin->value);
+        $slugPaid = 'lomba-berbayar-'.Str::lower(Str::random(6));
+        $slugFree = 'lomba-gratis-mode-'.Str::lower(Str::random(6));
+
+        // 1. Mode Berbayar tanpa nominal atau nominal 0 -> ditolak
+        $this->actingAs($admin)
+            ->from(route('pengelola.lomba.create'))
+            ->post(route('pengelola.lomba.store'), [
+                'name' => 'Lomba Berbayar Kosong',
+                'slug' => $slugPaid,
+                'min_members' => 1,
+                'max_members' => 1,
+                'fee_type' => 'berbayar',
+                'fee' => '',
+                'active' => '1',
+            ])
+            ->assertRedirect(route('pengelola.lomba.create'))
+            ->assertSessionHasErrors('fee');
+
+        $this->actingAs($admin)
+            ->from(route('pengelola.lomba.create'))
+            ->post(route('pengelola.lomba.store'), [
+                'name' => 'Lomba Berbayar Nol',
+                'slug' => $slugPaid,
+                'min_members' => 1,
+                'max_members' => 1,
+                'fee_type' => 'berbayar',
+                'fee' => '0',
+                'active' => '1',
+            ])
+            ->assertSessionHasErrors('fee');
+
+        // 2. Mode Berbayar dengan nominal berformat titik (25.000) -> tersimpan 25000
+        $this->actingAs($admin)
+            ->post(route('pengelola.lomba.store'), [
+                'name' => 'Lomba Berbayar Valid',
+                'slug' => $slugPaid,
+                'min_members' => 1,
+                'max_members' => 1,
+                'fee_type' => 'berbayar',
+                'fee' => '25.000',
+                'active' => '1',
+            ])
+            ->assertRedirect(route('pengelola.lomba'))
+            ->assertSessionHas('ok');
+
+        $paidComp = Competition::where('slug', $slugPaid)->firstOrFail();
+        $this->assertSame(25000, (int) $paidComp->fee);
+
+        // 3. Mode Gratis selalu menyimpan fee = 0 meskipun ada nilai fee yang dikirim
+        $this->actingAs($admin)
+            ->post(route('pengelola.lomba.store'), [
+                'name' => 'Lomba Gratis Mode',
+                'slug' => $slugFree,
+                'min_members' => 1,
+                'max_members' => 1,
+                'fee_type' => 'gratis',
+                'fee' => '99000',
+                'active' => '1',
+            ])
+            ->assertRedirect(route('pengelola.lomba'))
+            ->assertSessionHas('ok');
+
+        $freeComp = Competition::where('slug', $slugFree)->firstOrFail();
+        $this->assertSame(0, (int) $freeComp->fee);
+
+        // 4. Form edit lomba gratis otomatis memilih mode gratis
+        $this->actingAs($admin)
+            ->get(route('pengelola.lomba.edit', $freeComp))
+            ->assertOk()
+            ->assertSee('value="gratis" checked', false);
+    }
+
     private function makeUser(string $role): User
     {
         $user = new User;

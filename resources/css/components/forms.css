@@ -279,3 +279,82 @@
 .pwd-checklist li.is-unmet .pwd-dot {
   background: var(--danger);
 }
+
+/* ==========================================================================
+   Competition Fee Mode Toggle (Berbayar / Gratis)
+   ========================================================================== */
+.fee-mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fee-mode-option {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0 !important;
+  padding: 8px 14px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fee-mode-option input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.fee-mode-option:hover {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.fee-mode-option.is-active,
+.fee-mode-option:has(input:checked) {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(43, 86, 181, 0.12);
+}
+
+.fee-free-box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-sm);
+  background: var(--success-bg);
+  color: var(--success);
+  line-height: 1.35;
+}
+
+.fee-free-box strong {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.fee-free-box span {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+.fee-free-box[hidden],
+#lomba-fee-paid-wrap[hidden] {
+  display: none;
+}

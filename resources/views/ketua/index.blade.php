@@ -113,20 +113,32 @@
     <select name="lomba" aria-label="Filter kategori lomba">
       <option value="">Semua kategori</option>
       @foreach($competitions as $comp)
-        <option value="{{ $comp->id }}" @selected((string) request('lomba') === (string) $comp->id)>{{ $comp->name }}</option>
+        @if((string) request('lomba') === (string) $comp->id)
+          <option value="{{ $comp->id }}" selected>{{ $comp->name }}</option>
+        @else
+          <option value="{{ $comp->id }}">{{ $comp->name }}</option>
+        @endif
       @endforeach
     </select>
     @if(! $onlyQualified)
       <select name="berkas" aria-label="Filter status berkas">
         <option value="">Semua status berkas</option>
         @foreach(\App\Enums\FileVerificationStatus::cases() as $fileStatus)
-          <option value="{{ $fileStatus->value }}" @selected(request('berkas') === $fileStatus->value)>Berkas: {{ $fileStatus->label() }}</option>
+          @if(request('berkas') === $fileStatus->value)
+            <option value="{{ $fileStatus->value }}" selected>Berkas: {{ $fileStatus->label() }}</option>
+          @else
+            <option value="{{ $fileStatus->value }}">Berkas: {{ $fileStatus->label() }}</option>
+          @endif
         @endforeach
       </select>
       <select name="bayar" aria-label="Filter status pembayaran">
         <option value="">Semua status bayar</option>
         @foreach(\App\Enums\PaymentStatus::cases() as $payStatus)
-          <option value="{{ $payStatus->value }}" @selected(request('bayar') === $payStatus->value)>Bayar: {{ $payStatus->label() }}</option>
+          @if(request('bayar') === $payStatus->value)
+            <option value="{{ $payStatus->value }}" selected>Bayar: {{ $payStatus->label() }}</option>
+          @else
+            <option value="{{ $payStatus->value }}">Bayar: {{ $payStatus->label() }}</option>
+          @endif
         @endforeach
       </select>
     @endif

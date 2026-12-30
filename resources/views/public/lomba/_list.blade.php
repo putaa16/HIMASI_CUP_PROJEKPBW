@@ -2,6 +2,7 @@
   @forelse($lomba as $item)
     @php
       $kuotaPenuh = $item->quota !== null && (int) ($item->occupied_quota_count ?? 0) >= (int) $item->quota;
+      $isFree = (int) $item->fee <= 0;
     @endphp
     <article class="competition-row{{ $kuotaPenuh ? ' competition-row--full' : '' }}">
       <div class="competition-icon">{{ strtoupper(substr($item->name, 0, 2)) }}</div>
@@ -12,15 +13,13 @@
             <span class="status status-kuota-penuh">Kuota terpenuhi</span>
           @endif
           <span class="meta-chip">
-            {{ $item->min_members == $item->max_members ? $item->min_members.' peserta' : $item->min_members.'-'.$item->max_members.' peserta' }}
+            {{ $item->min_members == $item->max_members ? $item->min_members.' Peserta' : $item->min_members.'–'.$item->max_members.' Peserta' }}
           </span>
           <span class="meta-chip">
-            {{ $item->needs_artwork ? 'Unggah karya' : ($item->max_members == 1 ? 'Pendaftaran individu' : 'Pendaftaran tim') }}
+            {{ $item->max_members == 1 ? 'Pendaftaran Individu' : 'Pendaftaran Tim' }}
           </span>
-          @if($item->registration_start || $item->registration_end)
-            <span class="meta-chip">
-              Jadwal: {{ $item->registration_start?->format('d/m/Y') ?? 'Dibuka' }}–{{ $item->registration_end?->format('d/m/Y') ?? 'Selesai' }}
-            </span>
+          @if($item->needs_artwork)
+            <span class="meta-chip">Wajib Unggah Karya</span>
           @endif
         </div>
         @if($item->description)
@@ -28,10 +27,10 @@
         @endif
       </div>
       <div class="fee">
-        <span>{{ $item->max_members == 1 ? 'Biaya / peserta' : 'Biaya / tim' }}</span>
-        <strong>Rp{{ number_format($item->fee, 0, ',', '.') }}</strong>
+        <span>{{ $item->max_members == 1 ? 'Biaya / Peserta' : 'Biaya / Tim' }}</span>
+        <strong>{{ $isFree ? 'Gratis' : 'Rp'.number_format($item->fee, 0, ',', '.') }}</strong>
       </div>
-      <a class="btn" href="{{ route('lomba.show', $item) }}">Lihat kategori</a>
+      <a class="btn" href="{{ route('lomba.show', $item) }}">Lihat Kategori</a>
     </article>
   @empty
     <div class="panel">

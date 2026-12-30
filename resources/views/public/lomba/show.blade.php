@@ -17,16 +17,16 @@
       <div class="competition-meta" style="margin-top:10px">
         <span class="meta-chip">{{ $lomba->max_members > 1 ? 'Kategori Tim ('.$memberRange.')' : 'Perseorangan (1 orang)' }}</span>
         @if($lomba->quota)
-          <span class="meta-chip">Kuota {{ $lomba->quota }} {{ $lomba->max_members > 1 ? 'tim' : 'peserta' }}</span>
+          <span class="meta-chip">Kuota {{ $lomba->quota }} {{ $lomba->max_members > 1 ? 'Tim' : 'Peserta' }}</span>
         @else
-          <span class="meta-chip">Kuota tanpa batas</span>
+          <span class="meta-chip">Kuota Tanpa Batas</span>
         @endif
         @if($lomba->needs_artwork)
-          <span class="meta-chip">Wajib unggah karya</span>
+          <span class="meta-chip">Wajib Unggah Karya</span>
         @endif
       </div>
     </div>
-    <a class="btn-outline" href="{{ route('lomba.index') }}">← Semua lomba</a>
+    <a class="btn-outline" href="{{ route('lomba.index') }}">← Semua Lomba</a>
   </div>
 
   <x-alert />
@@ -35,18 +35,18 @@
     <section class="panel detail-content-panel">
       @if($lomba->description)
         <div class="detail-section">
-          <h2>Tentang lomba</h2>
+          <h2>Tentang Lomba</h2>
           <p class="detail-desc">{{ $lomba->description }}</p>
         </div>
       @endif
 
       <div class="detail-section">
-        <h2>Ketentuan &amp; aturan lomba</h2>
+        <h2>Ketentuan &amp; Aturan Lomba</h2>
         <div class="rules-box">{{ $lomba->rules ?: 'Ketentuan lomba akan diinformasikan oleh panitia.' }}</div>
       </div>
 
       <div class="detail-section">
-        <h2>Persyaratan berkas</h2>
+        <h2>Persyaratan Berkas</h2>
         <ul class="req-list">
           <li>
             <span class="req-check" aria-hidden="true">
@@ -67,26 +67,26 @@
     </section>
 
     <aside class="panel summary-card">
-      <p class="summary-eyebrow">Biaya pendaftaran</p>
+      <p class="summary-eyebrow">Biaya Pendaftaran</p>
       <strong class="price-display">{{ $isFree ? 'Gratis' : 'Rp'.number_format($lomba->fee, 0, ',', '.') }}</strong>
       <p class="summary-sub">{{ $isFree ? 'Bebas biaya pendaftaran' : ($lomba->max_members > 1 ? 'Dibayar sekali per tim' : 'Dibayar sekali per peserta') }}</p>
 
       <div class="info-list">
         <div class="info-list-row">
-          <span>Jumlah peserta</span>
+          <span>Jumlah Peserta</span>
           <strong>{{ $memberRange }}</strong>
         </div>
 
         @if($lomba->quota)
           <div class="info-list-row">
-            <span>Kuota maksimal</span>
-            <strong>{{ $lomba->quota }} {{ $lomba->max_members > 1 ? 'tim' : 'peserta' }}</strong>
+            <span>Kuota Maksimal</span>
+            <strong>{{ $lomba->quota }} {{ $lomba->max_members > 1 ? 'Tim' : 'Peserta' }}</strong>
           </div>
         @endif
 
         @if($effectiveStart || $effectiveEnd)
           <div class="info-list-row">
-            <span>Jadwal pendaftaran</span>
+            <span>Jadwal Pendaftaran</span>
             <strong class="info-date-value">
               @if($effectiveStart && $effectiveEnd)
                 {{ $effectiveStart }} – {{ $effectiveEnd }}
@@ -101,12 +101,12 @@
       </div>
 
       @if($alasan = $lomba->alasanTutup())
-        @if($alasan === 'Kuota sudah penuh.')
-          <div style="margin-bottom:12px"><span class="status status-kuota-penuh">Kuota terpenuhi</span></div>
+        @if($alasan === 'Kuota Sudah Penuh.')
+          <div style="margin-bottom:12px"><span class="status status-kuota-penuh">Kuota Terpenuhi</span></div>
         @else
           <p class="error-text" style="margin:0 0 12px">{{ $alasan }}</p>
         @endif
-        <button class="btn" disabled style="width:100%">Daftar ditutup</button>
+        <button class="btn" disabled style="width:100%">Daftar Ditutup</button>
       @else
         <a class="btn" style="width:100%" href="{{ route('lomba.form', $lomba) }}">Daftar Sekarang</a>
       @endif

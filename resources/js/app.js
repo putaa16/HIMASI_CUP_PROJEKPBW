@@ -642,6 +642,7 @@ function initAppModals() {
     if (editModal && editForm) {
         const actionField = document.getElementById('edit-user-action-field');
         const nameInput = document.getElementById('edit-user-name');
+        const emailInput = document.getElementById('edit-user-email');
         const phoneInput = document.getElementById('edit-user-phone');
         const usernameInput = document.getElementById('edit-user-username');
         const roleSelect = document.getElementById('edit-user-role');
@@ -652,6 +653,7 @@ function initAppModals() {
             btn.addEventListener('click', () => {
                 const action = btn.dataset.action || '';
                 const name = btn.dataset.name || '';
+                const email = btn.dataset.email || '';
                 const phone = btn.dataset.phone || '';
                 const username = btn.dataset.username || '';
                 const role = btn.dataset.role || 'peserta';
@@ -660,6 +662,7 @@ function initAppModals() {
                 editForm.dataset.confirm = `Simpan perubahan data pengguna ${username}?`;
                 if (actionField) actionField.value = action;
                 if (nameInput) nameInput.value = name;
+                if (emailInput) emailInput.value = email;
                 if (phoneInput) phoneInput.value = phone;
                 if (usernameInput) usernameInput.value = username;
                 if (roleSelect) roleSelect.value = role;

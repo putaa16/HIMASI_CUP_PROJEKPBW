@@ -22,7 +22,11 @@ class SaveUserRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $rawEmail = $this->input('email');
+        $normalizedEmail = is_string($rawEmail) ? mb_strtolower(trim($rawEmail)) : $rawEmail;
+
         $this->merge([
+            'email' => $normalizedEmail === '' ? null : $normalizedEmail,
             'phone' => Phone::normalize($this->input('phone')),
         ]);
     }
@@ -34,6 +38,7 @@ class SaveUserRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'min:2', 'max:100'],
+            'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user?->id)],
             'phone' => ['required', 'string', 'max:16', 'unique:users,phone,'.($user?->id ?? 'NULL')],
             'username' => ['required', 'regex:/^[A-Za-z0-9_]{4,30}$/', 'unique:users,username,'.($user?->id ?? 'NULL')],
             'role' => ['required', Rule::in(UserRole::values())],

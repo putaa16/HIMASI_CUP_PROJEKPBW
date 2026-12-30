@@ -2,6 +2,7 @@
   <thead>
     <tr>
       <th>Nama</th>
+      <th>Email</th>
       <th>Username &amp; WA</th>
       <th class="col-nowrap">Peran</th>
       <th class="col-status">Status</th>
@@ -12,6 +13,13 @@
     @forelse($users as $user)
       <tr>
         <td><span class="cell-title">{{ $user->name }}</span></td>
+        <td>
+          @if($user->email)
+            <span class="cell-sub" style="margin-top:0;color:var(--ink-secondary)">{{ $user->email }}</span>
+          @else
+            <span class="cell-sub" style="margin-top:0">-</span>
+          @endif
+        </td>
         <td>
           <span class="cell-title cell-mono" style="font-size:13px">{{ $user->username }}</span>
           <span class="cell-sub table-num">{{ $user->phone }}</span>
@@ -30,6 +38,7 @@
               data-open-edit-user="1"
               data-action="{{ route('pengelola.pengguna.update', $user) }}"
               data-name="{{ $user->name }}"
+              data-email="{{ $user->email ?? '' }}"
               data-phone="{{ $user->phone }}"
               data-username="{{ $user->username }}"
               data-role="{{ $user->role }}"
@@ -69,7 +78,7 @@
         </td>
       </tr>
     @empty
-      <tr><td colspan="5" class="table-empty">{{ $emptyText ?? 'Belum ada pengguna.' }}</td></tr>
+      <tr><td colspan="6" class="table-empty">{{ $emptyText ?? 'Belum ada pengguna.' }}</td></tr>
     @endforelse
   </tbody>
 </x-table-wrapper>

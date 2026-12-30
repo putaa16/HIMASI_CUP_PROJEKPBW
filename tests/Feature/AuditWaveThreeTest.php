@@ -240,6 +240,49 @@ class AuditWaveThreeTest extends TestCase
             ->assertDontSee('Anda sudah terdaftar');
     }
 
+    public function test_superadmin_can_view_create_and_update_user_email(): void
+    {
+        $superAdmin = $this->makeUser(UserRole::SuperAdmin->value);
+        $username = 'usr_email_'.Str::lower(Str::random(5));
+        $email = $username.'@example.com';
+
+        $this->actingAs($superAdmin)
+            ->post(route('pengelola.pengguna.store'), [
+                'name' => 'Peserta Dengan Email',
+                'email' => strtoupper($email),
+                'phone' => '0819'.random_int(10000000, 99999999),
+                'username' => $username,
+                'role' => UserRole::Peserta->value,
+                'password' => 'Rahasia123',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('ok');
+
+        $created = User::where('username', $username)->firstOrFail();
+        $this->assertSame($email, $created->email);
+
+        $this->actingAs($superAdmin)
+            ->get(route('pengelola.pengguna', ['group' => 'peserta']))
+            ->assertOk()
+            ->assertSee('Email')
+            ->assertSee($email)
+            ->assertSee('data-email="'.$email.'"', false);
+
+        $newEmail = 'updated.'.$email;
+        $this->actingAs($superAdmin)
+            ->put(route('pengelola.pengguna.update', $created), [
+                'name' => $created->name,
+                'email' => $newEmail,
+                'phone' => '0'.substr($created->phone, 2),
+                'username' => $created->username,
+                'role' => UserRole::Peserta->value,
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('ok');
+
+        $this->assertSame($newEmail, $created->fresh()->email);
+    }
+
     private function makeUser(string $role): User
     {
         $user = new User;

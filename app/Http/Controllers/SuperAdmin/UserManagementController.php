@@ -122,11 +122,17 @@ class UserManagementController extends Controller
         $passwordChanged = ! empty($data['password']);
         $roleChanged = $isExisting && $target->role !== $data['role'];
 
-        $target->fill([
+        $attributes = [
             'name' => $data['name'],
             'phone' => $data['phone'],
             'username' => $data['username'],
-        ]);
+        ];
+
+        if (! $isExisting || $request->exists('email')) {
+            $attributes['email'] = $data['email'] ?? null;
+        }
+
+        $target->fill($attributes);
 
         if ($passwordChanged) {
             $target->password = $data['password'];

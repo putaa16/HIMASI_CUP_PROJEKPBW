@@ -115,6 +115,19 @@
             required
           >
         </div>
+        <div class="field full">
+          <label for="add-email">Email <small style="color:var(--muted);font-weight:500">(opsional)</small></label>
+          <input
+            id="add-email"
+            name="email"
+            type="email"
+            value="{{ $reopenAdd ? old('email') : '' }}"
+            maxlength="255"
+            autocomplete="email"
+            data-validity-msg="Masukkan alamat email dengan format yang valid."
+            placeholder="nama@gmail.com"
+          >
+        </div>
         <div class="field">
           <label for="add-username">Username</label>
           <input
@@ -239,6 +252,19 @@
             data-validity-msg="Masukkan nomor WhatsApp yang valid."
             autocomplete="tel"
             required
+          >
+        </div>
+        <div class="field full">
+          <label for="edit-user-email">Email <small style="color:var(--muted);font-weight:500">(opsional)</small></label>
+          <input
+            id="edit-user-email"
+            name="email"
+            type="email"
+            value="{{ $reopenEdit ? old('email') : '' }}"
+            maxlength="255"
+            autocomplete="email"
+            data-validity-msg="Masukkan alamat email dengan format yang valid."
+            placeholder="nama@gmail.com"
           >
         </div>
         <div class="field">

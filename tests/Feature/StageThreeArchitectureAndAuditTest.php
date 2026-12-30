@@ -15,6 +15,64 @@ class StageThreeArchitectureAndAuditTest extends TestCase
 {
     use DatabaseTransactions;
 
+    public function test_full_competitions_remain_visible_with_quota_notice_on_public_and_admin_pages(): void
+    {
+        Setting::setValue('registration_open', null);
+        Setting::setValue('deadline', now('Asia/Jakarta')->addDays(10)->toDateString());
+
+        $fullCompetition = Competition::create([
+            'name' => 'Lomba Kuota Terpenuhi',
+            'slug' => 'lomba-penuh-' . Str::lower(Str::random(6)),
+            'min_members' => 1,
+            'max_members' => 1,
+            'quota' => 1,
+            'active' => true,
+        ]);
+        $availableCompetition = Competition::create([
+            'name' => 'Lomba Kuota Tersedia',
+            'slug' => 'lomba-tersedia-' . Str::lower(Str::random(6)),
+            'min_members' => 1,
+            'max_members' => 1,
+            'quota' => 2,
+            'active' => true,
+        ]);
+
+        $registration = $fullCompetition->registrations()->create([
+            'user_id' => $this->makeUser(UserRole::Peserta->value)->id,
+        ]);
+        Payment::create([
+            'registration_id' => $registration->id,
+            'order_id' => 'HC-' . Str::upper(Str::random(12)),
+            'amount' => 35000,
+            'status' => PaymentStatus::Menunggu->value,
+            'expires_at' => now()->addHour(),
+        ]);
+
+        foreach ([route('home'), route('lomba.index')] as $route) {
+            $response = $this->get($route)->assertOk();
+            $response->assertSee($fullCompetition->name)
+                ->assertSee($availableCompetition->name)
+                ->assertSeeInOrder([$availableCompetition->name, $fullCompetition->name])
+                ->assertSee('status-kuota-penuh')
+                ->assertSee('competition-row--full')
+                ->assertSee('Kuota terpenuhi');
+        }
+
+        $this->get(route('lomba.show', $fullCompetition))
+            ->assertOk()
+            ->assertSee('Kuota terpenuhi')
+            ->assertSee('Daftar ditutup');
+
+        $admin = $this->makeUser(UserRole::Admin->value);
+        $response = $this->actingAs($admin)->get(route('pengelola.lomba'))->assertOk();
+        $response->assertSee($fullCompetition->name)
+            ->assertSee($availableCompetition->name)
+            ->assertSeeInOrder([$availableCompetition->name, $fullCompetition->name])
+            ->assertSee('status-kuota-penuh')
+            ->assertSee('competition-row--full')
+            ->assertSee('Kuota terpenuhi');
+    }
+
     public function test_registration_enforces_quota_and_prevents_duplicate_and_logs_activity(): void
     {
         Storage::fake('local');

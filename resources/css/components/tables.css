@@ -40,6 +40,19 @@ tbody tr:hover {
   background: #f8fafd;
 }
 
+tbody tr.competition-row--full {
+  background: #e2e8f0;
+}
+
+tbody tr.competition-row--full:hover {
+  background: #cbd5e1;
+}
+
+tbody tr.competition-row--full td:nth-child(2) strong,
+tbody tr.competition-row--full td:nth-child(2) .cell-title {
+  color: var(--danger);
+}
+
 tbody tr:last-child td {
   border-bottom: 0;
 }
@@ -381,7 +394,8 @@ tfoot th {
 .status-gagal,
 .status-ditolak,
 .status-kedaluwarsa,
-.status-nonaktif {
+.status-nonaktif,
+.status-kuota-penuh {
   border-color: var(--danger-border);
   background: var(--danger-bg);
   color: var(--danger);

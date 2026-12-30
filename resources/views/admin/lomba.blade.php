@@ -64,8 +64,9 @@
       @forelse($lomba as $item)
         @php
           $regCount = (int) ($item->registrations_count ?? 0);
+          $kuotaPenuh = $item->quota !== null && (int) ($item->occupied_quota_count ?? 0) >= (int) $item->quota;
         @endphp
-        <tr>
+        <tr class="{{ $kuotaPenuh ? 'competition-row--full' : '' }}">
           <td>
             <span class="cell-title">{{ $item->name }}</span>
             <span class="cell-sub">/{{ $item->slug }} • {{ $item->min_members }}–{{ $item->max_members }} orang{{ $item->needs_artwork ? ' • Wajib karya' : '' }}</span>
@@ -93,14 +94,19 @@
             <span class="cell-sub">Periode global</span>
           </td>
           <td class="col-status">
-            @if($view === 'archived')
-              <x-status-badge status="nonaktif" />
-              @if($item->deleted_at)
-                <span class="cell-sub">Arsip {{ $item->deleted_at->format('d/m/Y') }}</span>
+            <div class="cell-badge-stack">
+              @if($view === 'archived')
+                <x-status-badge status="nonaktif" />
+                @if($item->deleted_at)
+                  <span class="cell-sub">Arsip {{ $item->deleted_at->format('d/m/Y') }}</span>
+                @endif
+              @else
+                <x-status-badge :status="$item->active ? 'aktif' : 'nonaktif'" />
+                @if($kuotaPenuh)
+                  <span class="status status-kuota-penuh">Kuota terpenuhi</span>
+                @endif
               @endif
-            @else
-              <x-status-badge :status="$item->active ? 'aktif' : 'nonaktif'" />
-            @endif
+            </div>
           </td>
           <td class="col-actions">
             <div class="table-actions">

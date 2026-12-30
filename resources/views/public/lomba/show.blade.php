@@ -101,7 +101,11 @@
       </div>
 
       @if($alasan = $lomba->alasanTutup())
-        <p class="error-text" style="margin:0 0 12px">{{ $alasan }}</p>
+        @if($alasan === 'Kuota sudah penuh.')
+          <div style="margin-bottom:12px"><span class="status status-kuota-penuh">Kuota terpenuhi</span></div>
+        @else
+          <p class="error-text" style="margin:0 0 12px">{{ $alasan }}</p>
+        @endif
         <button class="btn" disabled style="width:100%">Daftar ditutup</button>
       @else
         <a class="btn" style="width:100%" href="{{ route('lomba.form', $lomba) }}">Daftar Sekarang</a>

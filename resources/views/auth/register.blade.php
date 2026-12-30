@@ -19,6 +19,16 @@
         placeholder="Nama lengkap sesuai identitas"
       />
       <x-form-field
+        name="email"
+        label="Email"
+        type="email"
+        autocomplete="email"
+        maxlength="255"
+        data-required-msg="Alamat email wajib diisi."
+        data-validity-msg="Masukkan alamat email dengan format yang valid."
+        placeholder="nama@gmail.com"
+      />
+      <x-form-field
         name="phone"
         label="Nomor WhatsApp"
         type="tel"

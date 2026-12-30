@@ -27,11 +27,46 @@ class UiAndBugFixesTest extends TestCase
         $this->get(route('register'))
             ->assertOk()
             ->assertSee('data-prevent-prefill="1"', false)
+            ->assertSee('autocomplete="email"', false)
             ->assertSee('autocomplete="tel"', false)
             ->assertSee('autocomplete="username"', false)
             ->assertSee('autocomplete="new-password"', false)
             ->assertSee('data-password-toggle="password"', false)
             ->assertSee('data-password-toggle="password_confirmation"', false);
+    }
+
+    public function test_registration_requires_a_valid_unique_email_and_displays_email_errors(): void
+    {
+        $attributes = [
+            'name' => 'Peserta Uji Email',
+            'phone' => '0812' . random_int(10000000, 99999999),
+            'username' => 'email_' . Str::lower(Str::random(8)),
+            'password' => 'Rahasia123',
+            'password_confirmation' => 'Rahasia123',
+        ];
+
+        $this->from(route('register'))
+            ->post(route('register'), $attributes)
+            ->assertRedirect(route('register'))
+            ->assertSessionHasErrors(['email' => 'Alamat email wajib diisi.']);
+
+        $this->get(route('register'))->assertSee('Alamat email wajib diisi.');
+
+        $this->from(route('register'))
+            ->post(route('register'), $attributes + ['email' => 'bukan-email'])
+            ->assertSessionHasErrors(['email' => 'Masukkan alamat email dengan format yang valid.']);
+
+        User::create([
+            'name' => 'Pemilik Email',
+            'email' => 'terpakai@example.com',
+            'phone' => '62812' . random_int(10000000, 99999999),
+            'username' => 'pemilik_' . Str::lower(Str::random(8)),
+            'password' => 'Rahasia123',
+        ]);
+
+        $this->from(route('register'))
+            ->post(route('register'), $attributes + ['email' => 'terpakai@example.com'])
+            ->assertSessionHasErrors(['email' => 'Alamat email ini sudah terdaftar pada akun lain.']);
     }
 
     public function test_password_validation_returns_professional_indonesian_messages(): void

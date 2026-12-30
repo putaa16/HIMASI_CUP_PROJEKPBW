@@ -94,8 +94,10 @@ class StageThreeArchitectureAndAuditTest extends TestCase
 
         // 1. Registrasi akun publik tercatat di activity_logs
         $newUsername = 'peserta_reg_' . Str::lower(Str::random(5));
+        $newEmail = 'pendaftar.' . Str::lower(Str::random(8)) . '@example.com';
         $this->post('/daftar-akun', [
             'name' => 'Pendaftar Baru Log',
+            'email' => $newEmail,
             'phone' => '0813' . random_int(10000000, 99999999),
             'username' => $newUsername,
             'password' => 'Rahasia123',
@@ -103,6 +105,7 @@ class StageThreeArchitectureAndAuditTest extends TestCase
         ])->assertRedirect(route('login'));
 
         $registered = User::where('username', $newUsername)->firstOrFail();
+        $this->assertSame($newEmail, $registered->email);
         $this->assertDatabaseHas('activity_logs', [
             'user_id' => $registered->id,
             'action' => 'Registrasi akun peserta',

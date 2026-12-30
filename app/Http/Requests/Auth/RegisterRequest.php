@@ -28,6 +28,7 @@ class RegisterRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['required', 'unique:users'],
             'username' => ['required', 'regex:/^[A-Za-z0-9_]{4,30}$/', 'unique:users'],
             'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],

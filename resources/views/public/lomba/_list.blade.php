@@ -3,13 +3,16 @@
     @php
       $kuotaPenuh = $item->quota !== null && (int) ($item->occupied_quota_count ?? 0) >= (int) $item->quota;
       $isFree = (int) $item->fee <= 0;
+      $registeredId = ($registeredMap ?? [])[$item->id] ?? null;
     @endphp
-    <article class="competition-row{{ $kuotaPenuh ? ' competition-row--full' : '' }}">
+    <article class="competition-row{{ $kuotaPenuh && ! $registeredId ? ' competition-row--full' : '' }}">
       <div class="competition-icon">{{ strtoupper(substr($item->name, 0, 2)) }}</div>
       <div>
         <h2>{{ $item->name }}</h2>
         <div class="competition-meta">
-          @if($kuotaPenuh)
+          @if($registeredId)
+            <span class="status status-disetujui">Sudah terdaftar</span>
+          @elseif($kuotaPenuh)
             <span class="status status-kuota-penuh">Kuota terpenuhi</span>
           @endif
           <span class="meta-chip">

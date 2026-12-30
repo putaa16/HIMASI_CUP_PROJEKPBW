@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\Competition;
 use App\Models\Payment;
 use App\Models\Registration;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
@@ -181,6 +182,62 @@ class AuditWaveThreeTest extends TestCase
             ->assertOk()
             ->assertSee('Bergabung ke Grup WhatsApp')
             ->assertSee($comp->whatsapp_group_link);
+    }
+
+    public function test_registered_peserta_sees_already_registered_state_instead_of_closed_on_detail_page(): void
+    {
+        Setting::setValue('registration_open', null);
+        Setting::setValue('deadline', now('Asia/Jakarta')->addDays(10)->toDateString());
+
+        $registeredPeserta = $this->makeUser(UserRole::Peserta->value);
+        $otherPeserta = $this->makeUser(UserRole::Peserta->value);
+
+        $comp = Competition::create([
+            'name' => 'Lomba Kuota Satu Uji',
+            'slug' => 'lomba-kuota-satu-'.Str::lower(Str::random(6)),
+            'min_members' => 1,
+            'max_members' => 1,
+            'fee' => 0,
+            'quota' => 1,
+            'active' => true,
+        ]);
+
+        $reg = Registration::create([
+            'user_id' => $registeredPeserta->id,
+            'competition_id' => $comp->id,
+            'file_status' => 'menunggu',
+        ]);
+        Payment::create([
+            'registration_id' => $reg->id,
+            'order_id' => 'HC-FREE-'.Str::upper(Str::random(6)),
+            'amount' => 0,
+            'status' => 'lunas',
+            'payment_type' => 'gratis',
+            'paid_at' => now(),
+        ]);
+
+        // Peserta yang sudah mendaftar melihat status "Anda sudah terdaftar" & tombol "Lihat Detail & Tagihan"
+        $this->actingAs($registeredPeserta)
+            ->get(route('lomba.show', $comp))
+            ->assertOk()
+            ->assertSee('Anda sudah terdaftar')
+            ->assertSee('Lihat Detail &amp; Tagihan', false)
+            ->assertSee(route('peserta.tagihan', $reg))
+            ->assertDontSee('Daftar ditutup');
+
+        // Di halaman daftar lomba, peserta yang sudah terdaftar melihat badge "Sudah terdaftar"
+        $this->actingAs($registeredPeserta)
+            ->get(route('lomba.index'))
+            ->assertOk()
+            ->assertSee('Sudah terdaftar');
+
+        // Peserta lain tetap melihat "Kuota terpenuhi" & "Daftar ditutup"
+        $this->actingAs($otherPeserta)
+            ->get(route('lomba.show', $comp))
+            ->assertOk()
+            ->assertSee('Kuota terpenuhi')
+            ->assertSee('Daftar ditutup')
+            ->assertDontSee('Anda sudah terdaftar');
     }
 
     private function makeUser(string $role): User

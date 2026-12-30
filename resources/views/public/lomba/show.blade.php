@@ -100,7 +100,17 @@
         @endif
       </div>
 
-      @if($alasan = $lomba->alasanTutup())
+      @if(! empty($existingRegistration))
+        <div style="margin-bottom:12px">
+          <span class="status status-disetujui">Anda sudah terdaftar</span>
+          @if($existingRegistration->registration_code)
+            <p class="summary-sub" style="margin-top:8px">
+              Kode pendaftaran: <strong>{{ $existingRegistration->registration_code }}</strong>
+            </p>
+          @endif
+        </div>
+        <a class="btn" style="width:100%" href="{{ route('peserta.tagihan', $existingRegistration) }}">Lihat Detail &amp; Tagihan</a>
+      @elseif($alasan = $lomba->alasanTutup())
         @if(strcasecmp($alasan, 'Kuota sudah penuh.') === 0)
           <div style="margin-bottom:12px"><span class="status status-kuota-penuh">Kuota terpenuhi</span></div>
         @else

@@ -77,6 +77,8 @@
               <span class="cell-note is-success">Link grup WA khusus terpasang</span>
             @endif
           </td>
+
+          <!-- REVISI SEPARATOR -->
           <td class="col-num">
             <span class="cell-title">{{ (int) $item->fee > 0 ? 'Rp'.number_format($item->fee, 0, ',', '.') : 'Gratis' }}</span>
             <span class="cell-sub">Terdaftar: {{ $regCount }}{{ $item->quota ? ' / '.$item->quota : ' (tanpa batas)' }}</span>

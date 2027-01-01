@@ -105,7 +105,7 @@
         <p id="lomba-fee-hint" class="field-hint">Wajib diisi minimal Rp1. Pemisah ribuan ditambahkan otomatis.</p>
       </div>
       <div id="lomba-fee-free-box" class="fee-free-box" @if($feeType !== 'gratis') hidden @endif>
-        <strong>Rp0 — Gratis</strong>
+        <strong>Rp0 - Gratis</strong>
         <span>Peserta langsung tercatat lunas tanpa proses pembayaran.</span>
       </div>
       <input id="lomba-fee-value" type="hidden" name="fee" value="{{ $feeType === 'gratis' ? 0 : $initialPaidDisplay }}">

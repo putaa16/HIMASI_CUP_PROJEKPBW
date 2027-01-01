@@ -35,19 +35,29 @@
       <div class="field">
         <label for="setting-reg-open">Tanggal Buka Pendaftaran (Opsional)</label>
         <input id="setting-reg-open" type="date" name="registration_open" value="{{ old('registration_open', $settings['registration_open'] ?? '') }}">
-        <p class="field-hint">Kosongkan jika pendaftaran langsung dibuka hingga batas pendaftaran.</p>
+        @if(filled($settings['registration_open'] ?? null))
+          <p class="field-hint">Tersimpan: <strong>{{ \Illuminate\Support\Carbon::parse($settings['registration_open'])->format('d/m/Y') }}</strong></p>
+        @else
+          <p class="field-hint">Kosongkan jika pendaftaran langsung dibuka hingga batas pendaftaran.</p>
+        @endif
         @error('registration_open')<p class="salah">{{ $message }}</p>@enderror
       </div>
 
       <div class="field">
         <label for="setting-deadline">Batas Pendaftaran</label>
         <input id="setting-deadline" type="date" name="deadline" value="{{ old('deadline', $settings['deadline'] ?? '') }}">
+        @if(filled($settings['deadline'] ?? null))
+          <p class="field-hint">Tersimpan: <strong>{{ \Illuminate\Support\Carbon::parse($settings['deadline'])->format('d/m/Y') }}</strong></p>
+        @endif
         @error('deadline')<p class="salah">{{ $message }}</p>@enderror
       </div>
 
       <div class="field">
         <label for="setting-event-date">Tanggal Acara</label>
         <input id="setting-event-date" type="date" name="event_date" value="{{ old('event_date', $settings['event_date'] ?? '') }}">
+        @if(filled($settings['event_date'] ?? null))
+          <p class="field-hint">Tersimpan: <strong>{{ \Illuminate\Support\Carbon::parse($settings['event_date'])->format('d/m/Y') }}</strong></p>
+        @endif
         @error('event_date')<p class="salah">{{ $message }}</p>@enderror
       </div>
 

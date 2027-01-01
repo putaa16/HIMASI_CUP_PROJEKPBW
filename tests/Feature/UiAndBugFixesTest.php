@@ -135,7 +135,7 @@ class UiAndBugFixesTest extends TestCase
     {
         $superAdmin = $this->makeUser(UserRole::SuperAdmin->value, 'Super Admin Uji');
         $bendahara = $this->makeUser(UserRole::Bendahara->value, 'Bendahara Pengurus Uji');
-        $peserta = $this->makeUser(UserRole::Peserta->value, 'Peserta Biasa Uji');
+        $peserta = $this->makeUser(UserRole::Peserta->value, 'AAA Peserta Biasa Uji');
 
         ActivityLog::create([
             'user_id' => $bendahara->id,
@@ -168,7 +168,7 @@ class UiAndBugFixesTest extends TestCase
             ->get(route('pengelola.pengguna', ['group' => 'peserta']))
             ->assertOk()
             ->assertSee('Daftar Peserta')
-            ->assertSee('Peserta Biasa Uji')
+            ->assertSee('AAA Peserta Biasa Uji')
             ->assertDontSee('Daftar Pengurus');
 
         // Halaman log aktivitas: Pengurus & Peserta terpisah

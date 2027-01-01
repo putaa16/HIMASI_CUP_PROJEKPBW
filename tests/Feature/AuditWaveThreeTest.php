@@ -248,7 +248,7 @@ class AuditWaveThreeTest extends TestCase
 
         $this->actingAs($superAdmin)
             ->post(route('pengelola.pengguna.store'), [
-                'name' => 'Peserta Dengan Email',
+                'name' => 'AAA Peserta Dengan Email',
                 'email' => strtoupper($email),
                 'phone' => '0819'.random_int(10000000, 99999999),
                 'username' => $username,
@@ -356,6 +356,27 @@ class AuditWaveThreeTest extends TestCase
             ->get(route('pengelola.lomba.edit', $freeComp))
             ->assertOk()
             ->assertSee('value="gratis" checked', false);
+    }
+
+    public function test_superadmin_settings_date_inputs_display_saved_dmy_preview(): void
+    {
+        $superAdmin = $this->makeUser(UserRole::SuperAdmin->value);
+
+        $this->actingAs($superAdmin)
+            ->put(route('pengelola.kontak.update'), [
+                'registration_open' => '2027-01-01',
+                'deadline' => '2027-01-10',
+                'event_date' => '2027-01-18',
+            ])
+            ->assertRedirect(route('pengelola.kontak'))
+            ->assertSessionHas('ok');
+
+        $this->actingAs($superAdmin)
+            ->get(route('pengelola.kontak'))
+            ->assertOk()
+            ->assertSee('01/01/2027')
+            ->assertSee('10/01/2027')
+            ->assertSee('18/01/2027');
     }
 
     private function makeUser(string $role): User

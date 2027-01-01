@@ -16,7 +16,7 @@
             <span class="status status-kuota-penuh">Kuota terpenuhi</span>
           @endif
           <span class="meta-chip">
-            {{ $item->min_members == $item->max_members ? $item->min_members.' Peserta' : $item->min_members.'–'.$item->max_members.' Peserta' }}
+            {{ $item->min_members == $item->max_members ? $item->min_members.' Peserta ' : $item->min_members.'–'.$item->max_members.' Peserta ' }}
           </span>
           <span class="meta-chip">
             {{ $item->max_members == 1 ? 'Pendaftaran Individu' : 'Pendaftaran Tim' }}

@@ -2,7 +2,7 @@
   <a class="brand" href="{{ route('home') }}">
     <span class="brandmark"><img src="{{ asset('images/logo-himasi.jpg') }}" alt="Logo HIMASI"></span>
     <span class="brand-text">
-      <span class="brand-name">HIMASI-CUP <span class="brand-dot" aria-hidden="true"></span></span>
+      <span class="brand-name">HIMASI - CUP <span class="brand-dot" aria-hidden="true"></span></span>
       <span class="brand-sub">Himpunan Mahasiswa Sistem Informasi</span>
     </span>
   </a>

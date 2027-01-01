@@ -99,12 +99,30 @@ class AuditWaveOneTest extends TestCase
             ->assertSessionHas('error')
             ->assertSessionMissing('ok');
 
-        // 2. Hapus lomba yang sudah ada pendaftar -> diarsipkan (SoftDelete), hilang dari daftar aktif & publik, riwayat tetap utuh
+        // 2. Hapus lomba yang sudah ada pendaftar -> tombol tampil "Arsipkan", aksi mengarsipkan (SoftDelete), riwayat tetap utuh
         $reg = Registration::create([
             'user_id' => $peserta->id,
             'competition_id' => $closedComp->id,
             'file_status' => 'menunggu',
         ]);
+
+        // Lomba tanpa pendaftar menampilkan tombol "Hapus", lomba dengan pendaftar menampilkan tombol "Arsipkan"
+        $emptyComp = Competition::create([
+            'name' => 'Lomba Kosong Hapus',
+            'slug' => 'lomba-kosong-'.Str::lower(Str::random(6)),
+            'min_members' => 1,
+            'max_members' => 1,
+            'fee' => 25000,
+            'active' => false,
+        ]);
+
+        $this->actingAs($superAdmin)
+            ->get(route('pengelola.lomba'))
+            ->assertOk()
+            ->assertSee('Arsipkan')
+            ->assertSee('Konfirmasi Arsipkan Lomba')
+            ->assertSee('Konfirmasi Hapus Lomba')
+            ->assertSee('>Hapus</button>', false);
 
         $this->actingAs($superAdmin)
             ->from(route('pengelola.lomba'))
@@ -130,15 +148,6 @@ class AuditWaveOneTest extends TestCase
         $this->assertNotSoftDeleted('competitions', ['id' => $closedComp->id]);
 
         // Lomba tanpa pendaftar dihapus permanen
-        $emptyComp = Competition::create([
-            'name' => 'Lomba Kosong Hapus',
-            'slug' => 'lomba-kosong-'.Str::lower(Str::random(6)),
-            'min_members' => 1,
-            'max_members' => 1,
-            'fee' => 25000,
-            'active' => false,
-        ]);
-
         $this->actingAs($superAdmin)
             ->from(route('pengelola.lomba'))
             ->delete(route('pengelola.lomba.hapus', $emptyComp))

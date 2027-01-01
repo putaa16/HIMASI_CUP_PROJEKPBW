@@ -37,7 +37,7 @@
       <span class="group-badge">{{ $activeCount }}</span>
     </a>
     <a href="{{ route('pengelola.lomba', ['view' => 'archived']) }}" class="group-tab {{ $view === 'archived' ? 'active' : '' }}">
-      Arsip / Dihapus
+      Arsip 
       <span class="group-badge">{{ $archivedCount }}</span>
     </a>
   </div>
@@ -139,13 +139,17 @@
                 <form
                   method="post"
                   action="{{ route('pengelola.lomba.hapus', $item) }}"
-                  data-confirm="{{ $regCount > 0 ? 'Hapus cabang lomba '.$item->name.' dari daftar aktif? Karena sudah memiliki '.$regCount.' pendaftar, lomba akan dipindahkan ke Arsip agar riwayat peserta dan laporan keuangan tetap aman.' : 'Hapus permanen cabang lomba '.$item->name.'? Tindakan ini tidak dapat dibatalkan.' }}"
-                  data-confirm-title="{{ $regCount > 0 ? 'Konfirmasi Hapus / Arsipkan Lomba' : 'Konfirmasi Hapus Lomba' }}"
-                  data-confirm-label="{{ $regCount > 0 ? 'Ya, Hapus ke Arsip' : 'Ya, Hapus Permanen' }}"
-                  data-confirm-variant="danger"
+                  data-confirm="{{ $regCount > 0 ? 'Arsipkan cabang lomba '.$item->name.'? Karena sudah memiliki '.$regCount.' pendaftar, lomba akan dipindahkan ke Arsip agar riwayat peserta dan laporan keuangan tetap aman.' : 'Hapus permanen cabang lomba '.$item->name.'? Tindakan ini tidak dapat dibatalkan.' }}"
+                  data-confirm-title="{{ $regCount > 0 ? 'Konfirmasi Arsipkan Lomba' : 'Konfirmasi Hapus Lomba' }}"
+                  data-confirm-label="{{ $regCount > 0 ? 'Ya, Arsipkan' : 'Ya, Hapus Permanen' }}"
+                  data-confirm-variant="{{ $regCount > 0 ? 'warning' : 'danger' }}"
                 >
                   @csrf @method('DELETE')
-                  <button type="submit" class="btn-danger confirm-delete table-btn">Hapus</button>
+                  @if($regCount > 0)
+                    <button type="submit" class="btn-warning table-btn">Arsipkan</button>
+                  @else
+                    <button type="submit" class="btn-danger confirm-delete table-btn">Hapus</button>
+                  @endif
                 </form>
               @endif
             </div>

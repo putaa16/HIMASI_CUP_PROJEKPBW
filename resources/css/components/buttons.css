@@ -3,6 +3,7 @@
    ========================================================================== */
 .btn,
 .btn-outline,
+.btn-warning,
 .btn-danger {
   display: inline-flex;
   min-height: 44px;
@@ -50,6 +51,23 @@
 }
 
 .btn-outline:active {
+  transform: translateY(0);
+}
+
+.btn-warning {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.btn-warning:hover {
+  border-color: var(--warning);
+  background: var(--warning);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.btn-warning:active {
   transform: translateY(0);
 }
 

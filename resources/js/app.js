@@ -154,9 +154,11 @@ function initConfirmDialogs() {
         if (titleEl) titleEl.textContent = title || 'Konfirmasi Tindakan';
         if (messageEl) messageEl.textContent = message || 'Apakah Anda yakin ingin melanjutkan tindakan ini?';
         okBtn.textContent = label || 'Ya, Lanjutkan';
-        okBtn.className = variant === 'danger' ? 'btn-danger' : 'btn';
+        const btnClassMap = { danger: 'btn-danger', warning: 'btn-warning', primary: 'btn' };
+        const iconClassMap = { danger: 'is-danger', warning: 'is-warning', primary: 'is-primary' };
+        okBtn.className = btnClassMap[variant] || 'btn';
         if (iconEl) {
-            iconEl.className = `confirm-modal-icon ${variant === 'danger' ? 'is-danger' : 'is-primary'}`;
+            iconEl.className = `confirm-modal-icon ${iconClassMap[variant] || 'is-primary'}`;
         }
 
         modal.hidden = false;

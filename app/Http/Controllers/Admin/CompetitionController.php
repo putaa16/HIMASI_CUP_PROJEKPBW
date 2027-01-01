@@ -107,7 +107,7 @@ class CompetitionController extends Controller
 
             return back()->with(
                 'ok',
-                "Lomba {$name} dihapus dari daftar aktif dan dipindahkan ke Arsip (riwayat pendaftar & pembayaran tetap aman)."
+                "Lomba {$name} berhasil diarsipkan (riwayat pendaftar & pembayaran tetap aman)."
             );
         }
 

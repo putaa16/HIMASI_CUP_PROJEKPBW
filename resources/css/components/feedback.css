@@ -188,6 +188,11 @@
   color: var(--brand);
 }
 
+.confirm-modal-icon.is-warning {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
 .confirm-modal-icon.is-danger {
   background: var(--danger-bg);
   color: var(--danger);
